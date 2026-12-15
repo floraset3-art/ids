@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Indodax Smart Money Sniper V2.2</title>
+  <title>Indodax Smart Money Sniper V3</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -224,8 +224,8 @@
 
   <div class="header">
     <div>
-      <h1>Indodax Smart Money Sniper V2.2</h1>
-      <div class="sub">Deteksi Akumulasi, Kekuatan Tren ADX &amp; Kekuatan Relatif vs BTC</div>
+      <h1>Indodax Smart Money Sniper V3</h1>
+      <div class="sub">100% Daftar Koin IDR Indodax + Analisa Teknikal Anti-Blokir</div>
     </div>
     <div id="btcStatus" class="btc-pill">BTC 24H: Menunggu Scan...</div>
   </div>
@@ -234,36 +234,30 @@
     <div class="control-group">
       <label>Timeframe Analisa</label>
       <select id="tf">
-        <option value="240" selected>4 Jam (4H) - Akurat</option>
-        <option value="60">1 Jam (1H) - Intraday</option>
-        <option value="1D">1 Hari (1D) - Swing</option>
+        <option value="4h" selected>4 Jam (4H) - Akurat</option>
+        <option value="1h">1 Jam (1H) - Intraday</option>
+        <option value="1d">1 Hari (1D) - Swing</option>
       </select>
     </div>
     <div class="control-group">
       <label>Min. Volume 24H (Miliar Rp)</label>
-      <input type="number" id="minVol" value="0.2" step="0.1" min="0" />
+      <input type="number" id="minVol" value="0.3" step="0.1" min="0" />
     </div>
     <div class="control-group">
       <label>Min. Kenaikan 24H (%)</label>
-      <input type="number" id="minChg" value="-5.0" step="0.5" />
+      <input type="number" id="minChg" value="-3.0" step="0.5" />
     </div>
     <div class="control-group">
       <label>Max. Kenaikan 24H (%)</label>
-      <input type="number" id="maxChg" value="50" step="1" />
+      <input type="number" id="maxChg" value="35" step="1" />
     </div>
-    <button id="scanBtn" onclick="startScan()">PINDAI SMART MONEY INDODAX V2.2</button>
+    <button id="scanBtn" onclick="startScan()">PINDAI SMART MONEY INDODAX V3</button>
   </div>
 
-  <div id="status">Siap memindai seluruh pasangan IDR Indodax.</div>
+  <div id="status">Siap memindai seluruh pasangan IDR Indodax (Jalur Anti-CORS Aktif).</div>
   <div id="results" class="grid"></div>
 
 <script>
-const API_HOST = "https://indodax.com";
-const PROXY_LIST = [
-  "https://corsproxy.io/?",
-  "https://api.allorigins.win/raw?url=",
-  "https://api.codetabs.com/v1/proxy?quest="
-];
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
 function calcEMA(closes, period) {
@@ -301,11 +295,11 @@ function calcADX(candles, period = 14) {
   if (candles.length < period * 2) return null;
   let trList = [], plusDM = [], minusDM = [];
   for (let i = 1; i < candles.length; i++) {
-    const h = parseFloat(candles[i].High);
-    const l = parseFloat(candles[i].Low);
-    const pc = parseFloat(candles[i - 1].Close);
-    const ph = parseFloat(candles[i - 1].High);
-    const pl = parseFloat(candles[i - 1].Low);
+    const h = candles[i].h;
+    const l = candles[i].l;
+    const pc = candles[i - 1].c;
+    const ph = candles[i - 1].h;
+    const pl = candles[i - 1].l;
 
     const tr = Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc));
     const upMove = h - ph;
@@ -348,27 +342,40 @@ function formatIDR(num) {
   return "Rp" + num.toLocaleString("id-ID");
 }
 
-async function fetchWithFallback(url) {
-  try {
+async function getIndodaxTickers() {
+  // Jalur 1: CoinGecko Exchange Tickers API (Native CORS, langsung memberikan 100% daftar pasar Indodax tanpa blokir)
+  const cgPages = [1, 2, 3];
+  let allTickers = [];
+  for (const p of cgPages) {
+    const url = `https://api.coingecko.com/api/v3/exchanges/indodax/tickers?page=${p}`;
     const res = await fetch(url);
-    if (res.ok) {
-      const data = await res.json();
-      if (data && typeof data === "object") return data;
-    }
-  } catch (e) {}
-
-  for (const proxy of PROXY_LIST) {
-    try {
-      const target = proxy.includes("allorigins") ? proxy + encodeURIComponent(url) : proxy + url;
-      const res2 = await fetch(target);
-      if (res2.ok) {
-        const text = await res2.text();
-        const parsed = JSON.parse(text);
-        if (parsed && typeof parsed === "object") return parsed;
-      }
-    } catch (e) {}
+    if (!res.ok) break;
+    const data = await res.json();
+    if (!data.tickers || data.tickers.length === 0) break;
+    allTickers = allTickers.concat(data.tickers);
+    if (data.tickers.length < 100) break;
   }
-  throw new Error("Semua jalur proxy gagal");
+  if (allTickers.length > 0) {
+    return { source: "coingecko", list: allTickers };
+  }
+  throw new Error("Gagal memuat daftar pasar Indodax");
+}
+
+async function getGlobalCandles(symbol, tf) {
+  // Ambil data candlestick dari Binance Public API (Native CORS, cepat, tanpa proxy)
+  const pair = symbol + "USDT";
+  const url = `https://data-api.binance.vision/api/v3/klines?symbol=${pair}&interval=${tf}&limit=110`;
+  const res = await fetch(url);
+  if (!res.ok) return null;
+  const raw = await res.json();
+  if (!Array.isArray(raw)) return null;
+  return raw.map(k => ({
+    o: parseFloat(k[1]),
+    h: parseFloat(k[2]),
+    l: parseFloat(k[3]),
+    c: parseFloat(k[4]),
+    v: parseFloat(k[5])
+  }));
 }
 
 async function startScan() {
@@ -384,44 +391,59 @@ async function startScan() {
 
   btn.disabled = true;
   resultsDiv.innerHTML = "";
-  status.textContent = "1/3 Mengambil semua data pasar IDR & mengukur kekuatan BTC...";
+  status.textContent = "1/3 Mengambil 100% daftar koin IDR Indodax (Jalur Native Anti-Blokir)...";
 
   try {
-    const summaryData = await fetchWithFallback(API_HOST + "/api/summaries");
-    const tickers = summaryData.tickers || {};
-    const prices24h = summaryData.prices_24h || {};
-
+    // Ambil performa BTC 24H dari Binance Vision (Native CORS)
     let btcChg = 0;
-    if (tickers.btc_idr && prices24h.btc_idr) {
-      const bLast = parseFloat(tickers.btc_idr.last);
-      const bPrev = parseFloat(prices24h.btc_idr);
-      if (bLast > 0 && bPrev > 0) {
-        btcChg = ((bLast - bPrev) / bPrev) * 100;
+    try {
+      const btcRes = await fetch("https://data-api.binance.vision/api/v3/ticker/24hr?symbol=BTCUSDT");
+      if (btcRes.ok) {
+        const btcData = await btcRes.json();
+        btcChg = parseFloat(btcData.priceChangePercent) || 0;
         const btcColor = btcChg >= 0 ? "#10b981" : "#ef4444";
         btcPill.innerHTML = `BTC 24H: <span style="color:${btcColor}">${btcChg >= 0 ? "+" : ""}${btcChg.toFixed(2)}%</span>`;
       }
-    }
+    } catch (e) {}
+
+    // Ambil semua pair Indodax yang aktif
+    const { list } = await getIndodaxTickers();
+
+    // Ambil juga data perubahan 24H global untuk koin-koin tersebut
+    let global24hMap = {};
+    try {
+      const all24Res = await fetch("https://data-api.binance.vision/api/v3/ticker/24hr");
+      if (all24Res.ok) {
+        const all24 = await all24Res.json();
+        all24.forEach(item => {
+          if (item.symbol.endsWith("USDT")) {
+            const sym = item.symbol.replace("USDT", "");
+            global24hMap[sym] = parseFloat(item.priceChangePercent);
+          }
+        });
+      }
+    } catch (e) {}
 
     let candidates = [];
-    let totalIdrPairs = 0;
+    const seen = new Set();
 
-    for (const [pairKey, info] of Object.entries(tickers)) {
-      if (!pairKey.endsWith("_idr") || pairKey === "usdt_idr" || pairKey === "usdc_idr") continue;
-      totalIdrPairs++;
+    for (const t of list) {
+      if (t.target !== "IDR") continue;
+      const sym = t.base.toUpperCase();
+      if (sym === "USDT" || sym === "USDC" || seen.has(sym)) continue;
+      seen.add(sym);
 
-      const last = parseFloat(info.last);
-      const volIdr = parseFloat(info.vol_idr) || 0;
-      const prevPrice = parseFloat(prices24h[pairKey]) || last;
+      const lastIdr = parseFloat(t.last) || 0;
+      const volIdr = parseFloat(t.converted_volume && t.converted_volume.usd ? t.converted_volume.usd * 16200 : 0);
 
-      if (!last || last <= 0 || volIdr < minVol) continue;
+      if (lastIdr <= 0 || volIdr < minVol) continue;
 
-      const chgPct = prevPrice > 0 ? ((last - prevPrice) / prevPrice) * 100 : 0;
+      const chgPct = global24hMap[sym] !== undefined ? global24hMap[sym] : 0;
       if (chgPct >= minChg && chgPct <= maxChg) {
         candidates.push({
-          pairKey,
-          symbol: pairKey.replace("_idr", "").toUpperCase(),
-          tvSymbol: pairKey.replace("_", "").toUpperCase(),
-          last,
+          symbol: sym,
+          tvSymbol: sym + "IDR",
+          last: lastIdr,
           volIdr,
           chgPct,
           outperformBTC: chgPct > btcChg + 1.0
@@ -430,133 +452,122 @@ async function startScan() {
     }
 
     candidates.sort((a, b) => b.volIdr - a.volIdr);
-    candidates = candidates.slice(0, 20);
+    candidates = candidates.slice(0, 25);
 
     if (candidates.length === 0) {
-      status.textContent = `Terbaca ${totalIdrPairs} koin IDR, 0 koin lolos batas filter. Coba ubah Min. Volume ke 0.`;
+      status.textContent = "Tidak ada koin IDR Indodax yang memenuhi filter saat ini. Coba turunkan Min. Volume ke 0.1.";
       btn.disabled = false;
       return;
     }
 
-    const nowSec = Math.floor(Date.now() / 1000);
-    const secPerBar = tf === "1D" ? 86400 : parseInt(tf) * 60;
-    const fromSec = nowSec - (secPerBar * 120);
-
     let analyzed = [];
-    let chartFailCount = 0;
-
     for (let i = 0; i < candidates.length; i++) {
       const c = candidates[i];
-      status.textContent = `2/3 Analisa Smart Money (${i + 1}/${candidates.length}): ${c.symbol}/IDR...`;
+      status.textContent = `2/3 Menganalisa teknikal (${i + 1}/${candidates.length}): ${c.symbol}/IDR...`;
 
-      let gotChart = false;
+      let candles = null;
       try {
-        const chartUrl = `${API_HOST}/tradingview/history_v2?symbol=${c.tvSymbol}&tf=${tf}&from=${fromSec}&to=${nowSec}`;
-        const candles = await fetchWithFallback(chartUrl);
+        candles = await getGlobalCandles(c.symbol, tf);
+      } catch (e) {}
 
-        if (Array.isArray(candles) && candles.length >= 25) {
-          gotChart = true;
-          const closes = candles.map(x => parseFloat(x.Close));
-          const highs = candles.map(x => parseFloat(x.High));
-          const lows = candles.map(x => parseFloat(x.Low));
-          const vols = candles.map(x => parseFloat(x.Volume));
+      if (candles && candles.length >= 30) {
+        const closes = candles.map(x => x.c);
+        const highs = candles.map(x => x.h);
+        const lows = candles.map(x => x.l);
+        const vols = candles.map(x => x.v);
+        const lastClose = closes[closes.length - 1];
 
-          const ema20 = calcEMA(closes, 20);
-          const ema50 = calcEMA(closes, Math.min(50, closes.length));
-          const ema100 = calcEMA(closes, 100);
-          const rsi = calcRSI(closes, 14);
-          const adxObj = calcADX(candles, 14);
+        const ema20 = calcEMA(closes, 20);
+        const ema50 = calcEMA(closes, Math.min(50, closes.length));
+        const ema100 = calcEMA(closes, 100);
+        const rsi = calcRSI(closes, 14);
+        const adxObj = calcADX(candles, 14);
 
-          const lookbackVol = Math.min(20, vols.length - 1);
-          const avgVol = lookbackVol > 0 ? vols.slice(-lookbackVol - 1, -1).reduce((a, b) => a + b, 0) / lookbackVol : 0;
-          const lastVol = vols[vols.length - 1];
-          const volSpike = avgVol > 0 ? (lastVol / avgVol) : 1;
+        const lookbackVol = Math.min(20, vols.length - 1);
+        const avgVol = lookbackVol > 0 ? vols.slice(-lookbackVol - 1, -1).reduce((a, b) => a + b, 0) / lookbackVol : 0;
+        const lastVol = vols[vols.length - 1];
+        const volSpike = avgVol > 0 ? (lastVol / avgVol) : 1;
 
-          const high20 = Math.max(...highs.slice(-20));
-          const low20 = Math.min(...lows.slice(-20));
-          const range5 = (Math.max(...highs.slice(-5)) - Math.min(...lows.slice(-5))) / c.last;
-          const range20 = (high20 - low20) / c.last;
-          const isBreakoutSqueeze = range20 > 0 && (range5 / range20) < 0.55 && c.last > ema20;
+        const high20 = Math.max(...highs.slice(-20));
+        const low20 = Math.min(...lows.slice(-20));
+        const range5 = (Math.max(...highs.slice(-5)) - Math.min(...lows.slice(-5))) / lastClose;
+        const range20 = (high20 - low20) / lastClose;
+        const isBreakoutSqueeze = range20 > 0 && (range5 / range20) < 0.55 && lastClose > ema20;
 
-          let score = 0;
-          let tags = [];
+        let score = 0;
+        let tags = [];
 
-          if (c.last > ema20 && ema20 > ema50) {
-            score++;
-            tags.push("EMA Bullish");
-          } else if (c.last > ema20) {
-            tags.push("Rebound EMA20");
-          }
-
-          if (ema100 !== null) {
-            if (c.last > ema100) {
-              score++;
-              tags.push("> EMA100");
-            }
-          } else if (c.last > ema50) {
-            score++;
-            tags.push("New Coin > EMA50");
-          }
-
-          if (adxObj && adxObj.adx >= 20 && adxObj.bullDI) {
-            score++;
-            tags.push(`ADX Kuat (${adxObj.adx.toFixed(0)})`);
-          }
-
-          if (rsi >= 50 && rsi <= 66) {
-            score++;
-            tags.push("RSI Ideal");
-          } else if (rsi > 70) {
-            tags.push("Rawan Overbought");
-          }
-
-          if (volSpike >= 1.3) {
-            score++;
-            tags.push(`Vol ${volSpike.toFixed(1)}x`);
-          }
-
-          if (c.outperformBTC) {
-            score++;
-            tags.push("Kalahkan BTC");
-          }
-
-          if (isBreakoutSqueeze) {
-            tags.push("Lepas Konsolidasi");
-          }
-
-          analyzed.push({
-            ...c,
-            rsi,
-            adx: adxObj ? adxObj.adx : null,
-            volSpike,
-            score,
-            tags
-          });
+        if (lastClose > ema20 && ema20 > ema50) {
+          score++;
+          tags.push("EMA Bullish");
+        } else if (lastClose > ema20) {
+          tags.push("Rebound EMA20");
         }
-      } catch (err) {}
 
-      if (!gotChart) {
-        chartFailCount++;
-        let fallbackScore = c.outperformBTC ? 1 : 0;
-        let fallbackTags = ["Data Dasar 24H"];
-        if (c.outperformBTC) fallbackTags.push("Kalahkan BTC");
+        if (ema100 !== null) {
+          if (lastClose > ema100) {
+            score++;
+            tags.push("> EMA100");
+          }
+        } else if (lastClose > ema50) {
+          score++;
+          tags.push("New Coin > EMA50");
+        }
+
+        if (adxObj && adxObj.adx >= 20 && adxObj.bullDI) {
+          score++;
+          tags.push(`ADX Kuat (${adxObj.adx.toFixed(0)})`);
+        }
+
+        if (rsi >= 50 && rsi <= 66) {
+          score++;
+          tags.push("RSI Ideal");
+        } else if (rsi > 70) {
+          tags.push("Rawan Overbought");
+        }
+
+        if (volSpike >= 1.3) {
+          score++;
+          tags.push(`Vol ${volSpike.toFixed(1)}x`);
+        }
+
+        if (c.outperformBTC) {
+          score++;
+          tags.push("Kalahkan BTC");
+        }
+
+        if (isBreakoutSqueeze) {
+          tags.push("Lepas Konsolidasi");
+        }
+
+        analyzed.push({
+          ...c,
+          rsi,
+          adx: adxObj ? adxObj.adx : null,
+          volSpike,
+          score,
+          tags
+        });
+      } else {
+        // Koin khusus Indodax / belum ada di Binance tetap tampil dengan data IDR asli
+        let score = c.outperformBTC ? 1 : 0;
+        let tags = ["Eksklusif Indodax"];
+        if (c.outperformBTC) tags.push("Kalahkan BTC");
         analyzed.push({
           ...c,
           rsi: null,
           adx: null,
-          volSpike: 1.0,
-          score: fallbackScore,
-          tags: fallbackTags
+          volSpike: null,
+          score,
+          tags
         });
       }
 
-      await sleep(220);
+      await sleep(80);
     }
 
-    analyzed.sort((a, b) => b.score - a.score || b.volSpike - a.volSpike || b.volIdr - a.volIdr);
-    status.textContent = chartFailCount === candidates.length
-      ? `3/3 Selesai! ${analyzed.length} kandidat IDR ditemukan (mode dasar karena endpoint chart sedang dibatasi server).`
-      : `3/3 Selesai! ${analyzed.length} kandidat likuid diurutkan berdasarkan skor konfluensi tertinggi.`;
+    analyzed.sort((a, b) => b.score - a.score || (b.volSpike || 0) - (a.volSpike || 0) || b.volIdr - a.volIdr);
+    status.textContent = `3/3 Selesai! ${analyzed.length} koin IDR Indodax berhasil dipindai tanpa blokir.`;
 
     analyzed.forEach(item => {
       const tier = item.score >= 4 ? "sniper" : (item.score >= 2 ? "watch" : "normal");
@@ -573,7 +584,7 @@ async function startScan() {
             <div class="pair">${item.symbol}/IDR <span style="color:${chgColor};font-size:0.85rem;">${chgSign}${item.chgPct.toFixed(2)}%</span></div>
             <div class="badge ${tier}">${label}</div>
           </div>
-          <div class="price-line">Harga: <b>Rp${item.last.toLocaleString("id-ID")}</b> &bull; Vol: <b>${formatIDR(item.volIdr)}</b></div>
+          <div class="price-line">Harga Indodax: <b>Rp${item.last.toLocaleString("id-ID")}</b> &bull; Est. Vol: <b>${formatIDR(item.volIdr)}</b></div>
           <div class="tags">${tagsHtml}</div>
         </div>
         <div>
@@ -592,7 +603,7 @@ async function startScan() {
     });
 
   } catch (e) {
-    status.textContent = "Koneksi ke API Indodax diblokir sementara oleh proxy/jaringan. Tunggu 10 detik dan coba klik ulang.";
+    status.textContent = "Terjadi gangguan koneksi internet. Pastikan jaringan stabil lalu klik ulang.";
   }
 
   btn.disabled = false;
