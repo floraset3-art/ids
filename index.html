@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Indodax IDR Sniper Screener</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --green: #22c55e;
+      --yellow: #eab308;
+      --red: #ef4444;
+      --accent: #38bdf8;
+    }
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    body {
+      margin: 0;
+      padding: 14px;
+      background: var(--bg);
+      color: var(--text);
+    }
+    h1 {
+      font-size: 1.2rem;
+      margin: 0 0 4px 0;
+      color: var(--accent);
+    }
+    .sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+    .controls {
+      background: var(--card);
+      padding: 12px;
+      border-radius: 12px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .control-group {
+      display: flex;
+      flex-direction: column;
+    }
+    label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    select, input {
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid #334155;
+      padding: 8px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+    }
+    button {
+      grid-column: span 2;
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 700;
+      border: none;
+      padding: 11px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    #status {
+      font-size: 0.8rem;
+      color: var(--yellow);
+      margin-bottom: 10px;
+      text-align: center;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      border-left: 4px solid var(--muted);
+    }
+    .card.strong {
+      border-left-color: var(--green);
+    }
+    .card.watch {
+      border-left-color: var(--yellow);
+    }
+    .row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .pair {
+      font-weight: 700;
+      font-size: 1rem;
+    }
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: #334155;
+      color: var(--text);
+    }
+    .badge.strong {
+      background: rgba(34, 197, 94, 0.2);
+      color: var(--green);
+    }
+    .badge.watch {
+      background: rgba(234, 179, 8, 0.2);
+      color: var(--yellow);
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 8px;
+      background: #0f172a;
+      padding: 8px;
+      border-radius: 8px;
+    }
+    .metrics span b {
+      color: var(--text);
+      display: block;
+      font-size: 0.82rem;
+      margin-top: 2px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Indodax IDR Sniper</h1>
+  <div class="sub">Pemindai Koin Breakout Pasar IDR (100% Data Indodax)</div>
+
+  <div class="controls">
+    <div class="control-group">
+      <label>Timeframe Chart</label>
+      <select id="tf">
+        <option value="240" selected>4 Jam (4H) - Swing</option>
+        <option value="60">1 Jam (1H) - Cepat</option>
+        <option value="1D">1 Hari (1D) - Tren</option>
+      </select>
+    </div>
+    <div class="control-group">
+      <label>Min. Volume 24H (Miliar Rp)</label>
+      <input type="number" id="minVol" value="1" step="0.5" min="0.1" />
+    </div>
+    <div class="control-group">
+      <label>Min. Kenaikan 24H (%)</label>
+      <input type="number" id="minChg" value="1.5" step="0.5" />
+    </div>
+    <div class="control-group">
+      <label>Max. Kenaikan 24H (%)</label>
+      <input type="number" id="maxChg" value="15" step="1" />
+    </div>
+    <button id="scanBtn" onclick="startScan()">MULAI PINDAI INDODAX</button>
+  </div>
+
+  <div id="status">Siap memindai seluruh pasangan IDR Indodax.</div>
+  <div id="results"></div>
+
+<script>
+const API_HOST = "https://indodax.com";
+const PROXY_HOST = "https://api.allorigins.win/raw?url=";
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+function calcEMA(closes, period) {
+  if (closes.length < period) return null;
+  const k = 2 / (period + 1);
+  let ema = closes.slice(0, period).reduce((a, b) => a + b, 0) / period;
+  for (let i = period; i < closes.length; i++) {
+    ema = closes[i] * k + ema * (1 - k);
+  }
+  return ema;
+}
+
+function calcRSI(closes, period = 14) {
+  if (closes.length <= period) return null;
+  let gains = 0, losses = 0;
+  for (let i = 1; i <= period; i++) {
+    const diff = closes[i] - closes[i - 1];
+    if (diff >= 0) gains += diff; else losses -= diff;
+  }
+  let avgGain = gains / period;
+  let avgLoss = losses / period;
+  for (let i = period + 1; i < closes.length; i++) {
+    const diff = closes[i] - closes[i - 1];
+    const gain = diff > 0 ? diff : 0;
+    const loss = diff < 0 ? -diff : 0;
+    avgGain = (avgGain * (period - 1) + gain) / period;
+    avgLoss = (avgLoss * (period - 1) + loss) / period;
+  }
+  if (avgLoss === 0) return 100;
+  const rs = avgGain / avgLoss;
+  return 100 - (100 / (1 + rs));
+}
+
+function formatIDR(num) {
+  if (num >= 1e9) return "Rp" + (num / 1e9).toFixed(2) + " M";
+  if (num >= 1e6) return "Rp" + (num / 1e6).toFixed(1) + " Jt";
+  return "Rp" + num.toLocaleString("id-ID");
+}
+
+async function fetchWithFallback(url) {
+  try {
+    const res = await fetch(url);
+    if (res.ok) return await res.json();
+  } catch (e) {}
+  const res2 = await fetch(PROXY_HOST + encodeURIComponent(url));
+  return await res2.json();
+}
+
+async function startScan() {
+  const btn = document.getElementById("scanBtn");
+  const status = document.getElementById("status");
+  const resultsDiv = document.getElementById("results");
+
+  const tf = document.getElementById("tf").value;
+  const minVol = parseFloat(document.getElementById("minVol").value) * 1e9;
+  const minChg = parseFloat(document.getElementById("minChg").value);
+  const maxChg = parseFloat(document.getElementById("maxChg").value);
+
+  btn.disabled = true;
+  resultsDiv.innerHTML = "";
+  status.textContent = "1/3 Mengambil semua data pasar IDR Indodax...";
+
+  try {
+    const summaryData = await fetchWithFallback(API_HOST + "/api/summaries");
+    const tickers = summaryData.tickers || {};
+    const prices24h = summaryData.prices_24h || {};
+
+    let candidates = [];
+    for (const [pairKey, info] of Object.entries(tickers)) {
+      if (!pairKey.endsWith("_idr")) continue;
+      const last = parseFloat(info.last);
+      const volIdr = parseFloat(info.vol_idr);
+      const prevPrice = parseFloat(prices24h[pairKey]);
+      if (!last || !prevPrice || volIdr < minVol) continue;
+
+      const chgPct = ((last - prevPrice) / prevPrice) * 100;
+      if (chgPct >= minChg && chgPct <= maxChg) {
+        candidates.push({
+          pairKey,
+          symbol: pairKey.replace("_idr", "").toUpperCase(),
+          tvSymbol: pairKey.replace("_", "").toUpperCase(),
+          last,
+          volIdr,
+          chgPct
+        });
+      }
+    }
+
+    candidates.sort((a, b) => b.volIdr - a.volIdr);
+    candidates = candidates.slice(0, 20);
+
+    if (candidates.length === 0) {
+      status.textContent = "Tidak ada koin IDR yang lolos filter volume & kenaikan saat ini.";
+      btn.disabled = false;
+      return;
+    }
+
+    const nowSec = Math.floor(Date.now() / 1000);
+    const secPerBar = tf === "1D" ? 86400 : parseInt(tf) * 60;
+    const fromSec = nowSec - (secPerBar * 80);
+
+    let analyzed = [];
+    for (let i = 0; i < candidates.length; i++) {
+      const c = candidates[i];
+      status.textContent = `2/3 Menganalisa teknikal (${i + 1}/${candidates.length}): ${c.symbol}/IDR...`;
+
+      try {
+        const chartUrl = `${API_HOST}/tradingview/history_v2?symbol=${c.tvSymbol}&tf=${tf}&from=${fromSec}&to=${nowSec}`;
+        const candles = await fetchWithFallback(chartUrl);
+
+        if (Array.isArray(candles) && candles.length >= 50) {
+          const closes = candles.map(x => parseFloat(x.Close));
+          const vols = candles.map(x => parseFloat(x.Volume));
+
+          const ema20 = calcEMA(closes, 20);
+          const ema50 = calcEMA(closes, 50);
+          const rsi = calcRSI(closes, 14);
+
+          const avgVol = vols.slice(-21, -1).reduce((a, b) => a + b, 0) / 20;
+          const lastVol = vols[vols.length - 1];
+          const volSpike = avgVol > 0 ? (lastVol / avgVol) : 1;
+
+          let score = 0;
+          if (c.last > ema20) score++;
+          if (ema20 > ema50) score++;
+          if (rsi >= 50 && rsi <= 68) score++;
+          if (volSpike >= 1.2) score++;
+
+          analyzed.push({ ...c, ema20, ema50, rsi, volSpike, score });
+        }
+      } catch (err) {}
+
+      await sleep(220);
+    }
+
+    analyzed.sort((a, b) => b.score - a.score || b.volSpike - a.volSpike);
+    status.textContent = `3/3 Selesai! Ditemukan ${analyzed.length} kandidat likuid di Indodax.`;
+
+    analyzed.forEach(item => {
+      const tier = item.score >= 3 ? "strong" : (item.score === 2 ? "watch" : "normal");
+      const label = item.score >= 3 ? `STRONG (${item.score}/4)` : (item.score === 2 ? `WATCH (${item.score}/4)` : `WAIT (${item.score}/4)`);
+      const trendTxt = (item.last > item.ema20 && item.ema20 > item.ema50) ? "Bullish" : (item.last > item.ema20 ? "Rebound" : "Sideways");
+
+      const card = document.createElement("div");
+      card.className = `card ${tier}`;
+      card.innerHTML = `
+        <div class="row-top">
+          <div class="pair">${item.symbol}/IDR <span style="color:var(--green);font-size:0.85rem;">+${item.chgPct.toFixed(2)}%</span></div>
+          <div class="badge ${tier}">${label}</div>
+        </div>
+        <div style="font-size:0.85rem;">Harga: <b>Rp${item.last.toLocaleString("id-ID")}</b> &bull; Vol 24H: <b>${formatIDR(item.volIdr)}</b></div>
+        <div class="metrics">
+          <span>RSI (14)<b>${item.rsi ? item.rsi.toFixed(1) : "-"}</b></span>
+          <span>Tren EMA<b>${trendTxt}</b></span>
+          <span>Lonjakan Vol<b>${item.volSpike.toFixed(1)}x</b></span>
+        </div>
+      `;
+      resultsDiv.appendChild(card);
+    });
+
+  } catch (e) {
+    status.textContent = "Gagal mengambil data Indodax. Periksa koneksi internet dan coba lagi.";
+  }
+
+  btn.disabled = false;
+}
+</script>
+</body>
+</html>
