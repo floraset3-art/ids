@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Indodax Smart Money Sniper V3</title>
+  <title>Indodax Smart Money Sniper V3.1 (Scalping & Swing)</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -15,6 +15,7 @@
       --yellow: #f59e0b;
       --red: #ef4444;
       --cyan: #06b6d4;
+      --purple: #a855f7;
     }
     * {
       box-sizing: border-box;
@@ -81,6 +82,16 @@
       border-radius: 8px;
       font-size: 0.85rem;
     }
+    .scalp-note {
+      grid-column: 1 / -1;
+      font-size: 0.75rem;
+      color: #38bdf8;
+      background: rgba(6, 182, 212, 0.1);
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(6, 182, 212, 0.25);
+      display: none;
+    }
     button {
       grid-column: 1 / -1;
       background: linear-gradient(90deg, #06b6d4, #3b82f6);
@@ -91,7 +102,7 @@
       border-radius: 10px;
       font-size: 0.95rem;
       cursor: pointer;
-      margin-top: 4px;
+      margin-top: 2px;
       letter-spacing: 0.3px;
     }
     button:disabled {
@@ -224,24 +235,26 @@
 
   <div class="header">
     <div>
-      <h1>Indodax Smart Money Sniper V3</h1>
-      <div class="sub">100% Daftar Koin IDR Indodax + Analisa Teknikal Anti-Blokir</div>
+      <h1>Indodax Smart Money Sniper V3.1</h1>
+      <div class="sub">Mode Scalping Cepat (5m/15m) &amp; Swing (1H/4H/1D) Pasar IDR</div>
     </div>
     <div id="btcStatus" class="btc-pill">BTC 24H: Menunggu Scan...</div>
   </div>
 
   <div class="controls">
     <div class="control-group">
-      <label>Timeframe Analisa</label>
-      <select id="tf">
-        <option value="4h" selected>4 Jam (4H) - Akurat</option>
+      <label>Timeframe &amp; Mode</label>
+      <select id="tf" onchange="onTfChange()">
+        <option value="5m">5 Menit (5m) - Scalping Kilat</option>
+        <option value="15m">15 Menit (15m) - Scalping Cepat</option>
         <option value="1h">1 Jam (1H) - Intraday</option>
-        <option value="1d">1 Hari (1D) - Swing</option>
+        <option value="4h" selected>4 Jam (4H) - Swing Akurat</option>
+        <option value="1d">1 Hari (1D) - Tren Besar</option>
       </select>
     </div>
     <div class="control-group">
       <label>Min. Volume 24H (Miliar Rp)</label>
-      <input type="number" id="minVol" value="0.3" step="0.1" min="0" />
+      <input type="number" id="minVol" value="0.5" step="0.1" min="0" />
     </div>
     <div class="control-group">
       <label>Min. Kenaikan 24H (%)</label>
@@ -251,14 +264,34 @@
       <label>Max. Kenaikan 24H (%)</label>
       <input type="number" id="maxChg" value="35" step="1" />
     </div>
-    <button id="scanBtn" onclick="startScan()">PINDAI SMART MONEY INDODAX V3</button>
+    <div id="scalpTip" class="scalp-note">
+      Mode Scalping Aktif: Rumus otomatis beralih ke EMA 9 &amp; EMA 21 cepat + Filter Volatilitas. Min. Volume otomatis dinaikkan ke 2 Miliar Rp agar spread &amp; antrean IDR aman.
+    </div>
+    <button id="scanBtn" onclick="startScan()">PINDAI SMART MONEY INDODAX V3.1</button>
   </div>
 
-  <div id="status">Siap memindai seluruh pasangan IDR Indodax (Jalur Anti-CORS Aktif).</div>
+  <div id="status">Siap memindai seluruh pasangan IDR Indodax.</div>
   <div id="results" class="grid"></div>
 
 <script>
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+function onTfChange() {
+  const tf = document.getElementById("tf").value;
+  const minVolInput = document.getElementById("minVol");
+  const scalpTip = document.getElementById("scalpTip");
+  if (tf === "5m" || tf === "15m") {
+    scalpTip.style.display = "block";
+    if (parseFloat(minVolInput.value) < 2) {
+      minVolInput.value = "2";
+    }
+  } else {
+    scalpTip.style.display = "none";
+    if (parseFloat(minVolInput.value) === 2) {
+      minVolInput.value = "0.5";
+    }
+  }
+}
 
 function calcEMA(closes, period) {
   if (closes.length < period) return null;
@@ -343,7 +376,6 @@ function formatIDR(num) {
 }
 
 async function getIndodaxTickers() {
-  // Jalur 1: CoinGecko Exchange Tickers API (Native CORS, langsung memberikan 100% daftar pasar Indodax tanpa blokir)
   const cgPages = [1, 2, 3];
   let allTickers = [];
   for (const p of cgPages) {
@@ -356,13 +388,12 @@ async function getIndodaxTickers() {
     if (data.tickers.length < 100) break;
   }
   if (allTickers.length > 0) {
-    return { source: "coingecko", list: allTickers };
+    return allTickers;
   }
   throw new Error("Gagal memuat daftar pasar Indodax");
 }
 
 async function getGlobalCandles(symbol, tf) {
-  // Ambil data candlestick dari Binance Public API (Native CORS, cepat, tanpa proxy)
   const pair = symbol + "USDT";
   const url = `https://data-api.binance.vision/api/v3/klines?symbol=${pair}&interval=${tf}&limit=110`;
   const res = await fetch(url);
@@ -385,16 +416,18 @@ async function startScan() {
   const btcPill = document.getElementById("btcStatus");
 
   const tf = document.getElementById("tf").value;
+  const isScalp = (tf === "5m" || tf === "15m");
   const minVol = parseFloat(document.getElementById("minVol").value) * 1e9;
   const minChg = parseFloat(document.getElementById("minChg").value);
   const maxChg = parseFloat(document.getElementById("maxChg").value);
 
   btn.disabled = true;
   resultsDiv.innerHTML = "";
-  status.textContent = "1/3 Mengambil 100% daftar koin IDR Indodax (Jalur Native Anti-Blokir)...";
+  status.textContent = isScalp
+    ? `1/3 Mengambil koin IDR likuid untuk Mode Scalping (${tf.toUpperCase()})...`
+    : "1/3 Mengambil 100% daftar koin IDR Indodax...";
 
   try {
-    // Ambil performa BTC 24H dari Binance Vision (Native CORS)
     let btcChg = 0;
     try {
       const btcRes = await fetch("https://data-api.binance.vision/api/v3/ticker/24hr?symbol=BTCUSDT");
@@ -406,10 +439,8 @@ async function startScan() {
       }
     } catch (e) {}
 
-    // Ambil semua pair Indodax yang aktif
-    const { list } = await getIndodaxTickers();
+    const list = await getIndodaxTickers();
 
-    // Ambil juga data perubahan 24H global untuk koin-koin tersebut
     let global24hMap = {};
     try {
       const all24Res = await fetch("https://data-api.binance.vision/api/v3/ticker/24hr");
@@ -455,7 +486,7 @@ async function startScan() {
     candidates = candidates.slice(0, 25);
 
     if (candidates.length === 0) {
-      status.textContent = "Tidak ada koin IDR Indodax yang memenuhi filter saat ini. Coba turunkan Min. Volume ke 0.1.";
+      status.textContent = "Tidak ada koin IDR yang lolos batas volume & kenaikan saat ini. Coba turunkan Min. Volume.";
       btn.disabled = false;
       return;
     }
@@ -463,7 +494,7 @@ async function startScan() {
     let analyzed = [];
     for (let i = 0; i < candidates.length; i++) {
       const c = candidates[i];
-      status.textContent = `2/3 Menganalisa teknikal (${i + 1}/${candidates.length}): ${c.symbol}/IDR...`;
+      status.textContent = `2/3 Analisa ${isScalp ? "Scalping" : "Teknikal"} (${i + 1}/${candidates.length}): ${c.symbol}/IDR...`;
 
       let candles = null;
       try {
@@ -477,7 +508,8 @@ async function startScan() {
         const vols = candles.map(x => x.v);
         const lastClose = closes[closes.length - 1];
 
-        const ema20 = calcEMA(closes, 20);
+        const ema9 = calcEMA(closes, 9);
+        const ema21 = calcEMA(closes, 21);
         const ema50 = calcEMA(closes, Math.min(50, closes.length));
         const ema100 = calcEMA(closes, 100);
         const rsi = calcRSI(closes, 14);
@@ -492,48 +524,86 @@ async function startScan() {
         const low20 = Math.min(...lows.slice(-20));
         const range5 = (Math.max(...highs.slice(-5)) - Math.min(...lows.slice(-5))) / lastClose;
         const range20 = (high20 - low20) / lastClose;
-        const isBreakoutSqueeze = range20 > 0 && (range5 / range20) < 0.55 && lastClose > ema20;
+        const isBreakoutSqueeze = range20 > 0 && (range5 / range20) < 0.55 && lastClose > ema21;
 
         let score = 0;
         let tags = [];
 
-        if (lastClose > ema20 && ema20 > ema50) {
-          score++;
-          tags.push("EMA Bullish");
-        } else if (lastClose > ema20) {
-          tags.push("Rebound EMA20");
-        }
-
-        if (ema100 !== null) {
-          if (lastClose > ema100) {
+        if (isScalp) {
+          // Logika Khusus Scalping Cepat (5m / 15m)
+          if (lastClose > ema9 && ema9 > ema21) {
             score++;
-            tags.push("> EMA100");
+            tags.push("EMA 9/21 Naik");
+          } else if (lastClose > ema21) {
+            tags.push("Pantul EMA21");
           }
-        } else if (lastClose > ema50) {
-          score++;
-          tags.push("New Coin > EMA50");
-        }
 
-        if (adxObj && adxObj.adx >= 20 && adxObj.bullDI) {
-          score++;
-          tags.push(`ADX Kuat (${adxObj.adx.toFixed(0)})`);
-        }
+          if (lastClose > ema50) {
+            score++;
+            tags.push("> EMA50");
+          }
 
-        if (rsi >= 50 && rsi <= 66) {
-          score++;
-          tags.push("RSI Ideal");
-        } else if (rsi > 70) {
-          tags.push("Rawan Overbought");
-        }
+          if (adxObj && adxObj.adx >= 22 && adxObj.bullDI) {
+            score++;
+            tags.push(`Momentum Kuat (${adxObj.adx.toFixed(0)})`);
+          }
 
-        if (volSpike >= 1.3) {
-          score++;
-          tags.push(`Vol ${volSpike.toFixed(1)}x`);
-        }
+          if (rsi >= 52 && rsi <= 68) {
+            score++;
+            tags.push("RSI Scalp Ideal");
+          } else if (rsi > 72) {
+            tags.push("Rawan Pucuk");
+          }
 
-        if (c.outperformBTC) {
-          score++;
-          tags.push("Kalahkan BTC");
+          if (volSpike >= 1.5) {
+            score++;
+            tags.push(`Ledakan Vol ${volSpike.toFixed(1)}x`);
+          }
+
+          if (c.outperformBTC) {
+            score++;
+            tags.push("Kalahkan BTC");
+          }
+        } else {
+          // Logika Swing / Intraday (1H / 4H / 1D)
+          if (lastClose > ema21 && ema21 > ema50) {
+            score++;
+            tags.push("EMA Bullish");
+          } else if (lastClose > ema21) {
+            tags.push("Rebound EMA21");
+          }
+
+          if (ema100 !== null) {
+            if (lastClose > ema100) {
+              score++;
+              tags.push("> EMA100");
+            }
+          } else if (lastClose > ema50) {
+            score++;
+            tags.push("New Coin > EMA50");
+          }
+
+          if (adxObj && adxObj.adx >= 20 && adxObj.bullDI) {
+            score++;
+            tags.push(`ADX Kuat (${adxObj.adx.toFixed(0)})`);
+          }
+
+          if (rsi >= 50 && rsi <= 66) {
+            score++;
+            tags.push("RSI Ideal");
+          } else if (rsi > 70) {
+            tags.push("Rawan Overbought");
+          }
+
+          if (volSpike >= 1.3) {
+            score++;
+            tags.push(`Vol ${volSpike.toFixed(1)}x`);
+          }
+
+          if (c.outperformBTC) {
+            score++;
+            tags.push("Kalahkan BTC");
+          }
         }
 
         if (isBreakoutSqueeze) {
@@ -549,7 +619,6 @@ async function startScan() {
           tags
         });
       } else {
-        // Koin khusus Indodax / belum ada di Binance tetap tampil dengan data IDR asli
         let score = c.outperformBTC ? 1 : 0;
         let tags = ["Eksklusif Indodax"];
         if (c.outperformBTC) tags.push("Kalahkan BTC");
@@ -567,12 +636,12 @@ async function startScan() {
     }
 
     analyzed.sort((a, b) => b.score - a.score || (b.volSpike || 0) - (a.volSpike || 0) || b.volIdr - a.volIdr);
-    status.textContent = `3/3 Selesai! ${analyzed.length} koin IDR Indodax berhasil dipindai tanpa blokir.`;
+    status.textContent = `3/3 Selesai! ${analyzed.length} koin IDR dipindai pada timeframe ${tf.toUpperCase()}.`;
 
     analyzed.forEach(item => {
       const tier = item.score >= 4 ? "sniper" : (item.score >= 2 ? "watch" : "normal");
       const label = item.score >= 4 ? `SNIPER (${item.score}/6)` : (item.score >= 2 ? `SIAP (${item.score}/6)` : `PANTAU (${item.score}/6)`);
-      const tagsHtml = item.tags.map(t => `<span class="tag ${t.includes('Overbought') ? 'warn' : ''}">${t}</span>`).join("");
+      const tagsHtml = item.tags.map(t => `<span class="tag ${t.includes('Overbought') || t.includes('Pucuk') ? 'warn' : ''}">${t}</span>`).join("");
       const chgColor = item.chgPct >= 0 ? "var(--green)" : "var(--red)";
       const chgSign = item.chgPct >= 0 ? "+" : "";
 
