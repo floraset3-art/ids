@@ -3,17 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Indodax IDR Sniper Screener</title>
+  <title>Indodax Smart Money Sniper V2</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
+      --bg: #0b1120;
+      --card: #162032;
+      --card-inner: #0f172a;
       --text: #f8fafc;
       --muted: #94a3b8;
-      --green: #22c55e;
-      --yellow: #eab308;
+      --green: #10b981;
+      --yellow: #f59e0b;
       --red: #ef4444;
-      --accent: #38bdf8;
+      --cyan: #06b6d4;
+      --purple: #a855f7;
     }
     * {
       box-sizing: border-box;
@@ -21,28 +23,47 @@
     }
     body {
       margin: 0;
-      padding: 14px;
+      padding: 16px;
       background: var(--bg);
       color: var(--text);
+      max-width: 960px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 8px;
     }
     h1 {
-      font-size: 1.2rem;
-      margin: 0 0 4px 0;
-      color: var(--accent);
+      font-size: 1.25rem;
+      margin: 0;
+      color: var(--cyan);
     }
     .sub {
       font-size: 0.8rem;
       color: var(--muted);
-      margin-bottom: 14px;
+    }
+    .btc-pill {
+      background: var(--card);
+      border: 1px solid #26354d;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      font-weight: 600;
     }
     .controls {
       background: var(--card);
-      padding: 12px;
-      border-radius: 12px;
+      padding: 14px;
+      border-radius: 14px;
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
       gap: 10px;
       margin-bottom: 14px;
+      border: 1px solid #26354d;
     }
     .control-group {
       display: flex;
@@ -54,44 +75,55 @@
       margin-bottom: 4px;
     }
     select, input {
-      background: #0f172a;
+      background: var(--card-inner);
       color: var(--text);
       border: 1px solid #334155;
-      padding: 8px;
+      padding: 8px 10px;
       border-radius: 8px;
       font-size: 0.85rem;
     }
     button {
-      grid-column: span 2;
-      background: var(--accent);
-      color: #0f172a;
+      grid-column: 1 / -1;
+      background: linear-gradient(90deg, #06b6d4, #3b82f6);
+      color: #ffffff;
       font-weight: 700;
       border: none;
-      padding: 11px;
-      border-radius: 8px;
-      font-size: 0.92rem;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 0.95rem;
       cursor: pointer;
       margin-top: 4px;
+      letter-spacing: 0.3px;
     }
     button:disabled {
       opacity: 0.5;
       cursor: not-allowed;
     }
     #status {
-      font-size: 0.8rem;
+      font-size: 0.82rem;
       color: var(--yellow);
-      margin-bottom: 10px;
+      margin-bottom: 12px;
       text-align: center;
+      font-weight: 500;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 12px;
     }
     .card {
       background: var(--card);
-      border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 10px;
-      border-left: 4px solid var(--muted);
+      border-radius: 14px;
+      padding: 14px;
+      border: 1px solid #26354d;
+      border-left: 5px solid var(--muted);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
     }
-    .card.strong {
+    .card.sniper {
       border-left-color: var(--green);
+      box-shadow: 0 4px 15px rgba(16, 185, 129, 0.12);
     }
     .card.watch {
       border-left-color: var(--yellow);
@@ -103,35 +135,65 @@
       margin-bottom: 6px;
     }
     .pair {
-      font-weight: 700;
-      font-size: 1rem;
+      font-weight: 800;
+      font-size: 1.05rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
     .badge {
       font-size: 0.72rem;
       font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 6px;
+      padding: 4px 9px;
+      border-radius: 8px;
       background: #334155;
       color: var(--text);
     }
-    .badge.strong {
-      background: rgba(34, 197, 94, 0.2);
+    .badge.sniper {
+      background: rgba(16, 185, 129, 0.2);
       color: var(--green);
     }
     .badge.watch {
-      background: rgba(234, 179, 8, 0.2);
+      background: rgba(245, 158, 11, 0.2);
       color: var(--yellow);
+    }
+    .price-line {
+      font-size: 0.83rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .price-line b {
+      color: var(--text);
+    }
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+    .tag {
+      font-size: 0.68rem;
+      padding: 3px 7px;
+      border-radius: 5px;
+      background: var(--card-inner);
+      color: var(--cyan);
+      border: 1px solid #1e3a5f;
+      font-weight: 600;
+    }
+    .tag.warn {
+      color: var(--yellow);
+      border-color: #4d3812;
     }
     .metrics {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 6px;
-      font-size: 0.76rem;
+      font-size: 0.72rem;
       color: var(--muted);
-      margin-top: 8px;
-      background: #0f172a;
-      padding: 8px;
-      border-radius: 8px;
+      background: var(--card-inner);
+      padding: 9px;
+      border-radius: 10px;
+      margin-bottom: 10px;
     }
     .metrics span b {
       color: var(--text);
@@ -139,20 +201,43 @@
       font-size: 0.82rem;
       margin-top: 2px;
     }
+    .actions {
+      display: flex;
+      gap: 8px;
+    }
+    .btn-link {
+      flex: 1;
+      text-align: center;
+      text-decoration: none;
+      font-size: 0.78rem;
+      padding: 8px;
+      border-radius: 8px;
+      background: #26354d;
+      color: var(--text);
+      font-weight: 600;
+    }
+    .btn-link:hover {
+      background: #334155;
+    }
   </style>
 </head>
 <body>
 
-  <h1>Indodax IDR Sniper</h1>
-  <div class="sub">Pemindai Koin Breakout Pasar IDR (100% Data Indodax)</div>
+  <div class="header">
+    <div>
+      <h1>Indodax Smart Money Sniper V2</h1>
+      <div class="sub">Deteksi Akumulasi, Kekuatan Tren ADX &amp; Kekuatan Relatif vs BTC</div>
+    </div>
+    <div id="btcStatus" class="btc-pill">BTC 24H: Menunggu Scan...</div>
+  </div>
 
   <div class="controls">
     <div class="control-group">
-      <label>Timeframe Chart</label>
+      <label>Timeframe Analisa</label>
       <select id="tf">
-        <option value="240" selected>4 Jam (4H) - Swing</option>
-        <option value="60">1 Jam (1H) - Cepat</option>
-        <option value="1D">1 Hari (1D) - Tren</option>
+        <option value="240" selected>4 Jam (4H) - Akurat</option>
+        <option value="60">1 Jam (1H) - Intraday</option>
+        <option value="1D">1 Hari (1D) - Swing</option>
       </select>
     </div>
     <div class="control-group">
@@ -161,17 +246,17 @@
     </div>
     <div class="control-group">
       <label>Min. Kenaikan 24H (%)</label>
-      <input type="number" id="minChg" value="1.5" step="0.5" />
+      <input type="number" id="minChg" value="1.0" step="0.5" />
     </div>
     <div class="control-group">
       <label>Max. Kenaikan 24H (%)</label>
       <input type="number" id="maxChg" value="15" step="1" />
     </div>
-    <button id="scanBtn" onclick="startScan()">MULAI PINDAI INDODAX</button>
+    <button id="scanBtn" onclick="startScan()">PINDAI SMART MONEY INDODAX V2</button>
   </div>
 
-  <div id="status">Siap memindai seluruh pasangan IDR Indodax.</div>
-  <div id="results"></div>
+  <div id="status">Siap memindai seluruh pasangan IDR dengan filter 6 lapis.</div>
+  <div id="results" class="grid"></div>
 
 <script>
 const API_HOST = "https://indodax.com";
@@ -209,6 +294,51 @@ function calcRSI(closes, period = 14) {
   return 100 - (100 / (1 + rs));
 }
 
+function calcADX(candles, period = 14) {
+  if (candles.length < period * 2) return null;
+  let trList = [], plusDM = [], minusDM = [];
+  for (let i = 1; i < candles.length; i++) {
+    const h = parseFloat(candles[i].High);
+    const l = parseFloat(candles[i].Low);
+    const pc = parseFloat(candles[i - 1].Close);
+    const ph = parseFloat(candles[i - 1].High);
+    const pl = parseFloat(candles[i - 1].Low);
+
+    const tr = Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc));
+    const upMove = h - ph;
+    const downMove = pl - l;
+
+    trList.push(tr);
+    plusDM.push(upMove > downMove && upMove > 0 ? upMove : 0);
+    minusDM.push(downMove > upMove && downMove > 0 ? downMove : 0);
+  }
+
+  let smTR = trList.slice(0, period).reduce((a, b) => a + b, 0);
+  let smPlus = plusDM.slice(0, period).reduce((a, b) => a + b, 0);
+  let smMinus = minusDM.slice(0, period).reduce((a, b) => a + b, 0);
+
+  let dxList = [];
+  for (let i = period; i < trList.length; i++) {
+    smTR = smTR - (smTR / period) + trList[i];
+    smPlus = smPlus - (smPlus / period) + plusDM[i];
+    smMinus = smMinus - (smMinus / period) + minusDM[i];
+
+    const diPlus = smTR === 0 ? 0 : (smPlus / smTR) * 100;
+    const diMinus = smTR === 0 ? 0 : (smMinus / smTR) * 100;
+    const diSum = diPlus + diMinus;
+    const dx = diSum === 0 ? 0 : (Math.abs(diPlus - diMinus) / diSum) * 100;
+    dxList.push({ dx, diPlus, diMinus });
+  }
+
+  if (dxList.length < period) return null;
+  let adx = dxList.slice(0, period).reduce((a, b) => a + b.dx, 0) / period;
+  for (let i = period; i < dxList.length; i++) {
+    adx = ((adx * (period - 1)) + dxList[i].dx) / period;
+  }
+  const lastDI = dxList[dxList.length - 1];
+  return { adx, bullDI: lastDI.diPlus > lastDI.diMinus };
+}
+
 function formatIDR(num) {
   if (num >= 1e9) return "Rp" + (num / 1e9).toFixed(2) + " M";
   if (num >= 1e6) return "Rp" + (num / 1e6).toFixed(1) + " Jt";
@@ -228,6 +358,7 @@ async function startScan() {
   const btn = document.getElementById("scanBtn");
   const status = document.getElementById("status");
   const resultsDiv = document.getElementById("results");
+  const btcPill = document.getElementById("btcStatus");
 
   const tf = document.getElementById("tf").value;
   const minVol = parseFloat(document.getElementById("minVol").value) * 1e9;
@@ -236,16 +367,25 @@ async function startScan() {
 
   btn.disabled = true;
   resultsDiv.innerHTML = "";
-  status.textContent = "1/3 Mengambil semua data pasar IDR Indodax...";
+  status.textContent = "1/3 Mengambil semua data pasar IDR & mengukur kekuatan BTC...";
 
   try {
     const summaryData = await fetchWithFallback(API_HOST + "/api/summaries");
     const tickers = summaryData.tickers || {};
     const prices24h = summaryData.prices_24h || {};
 
+    let btcChg = 0;
+    if (tickers.btc_idr && prices24h.btc_idr) {
+      const bLast = parseFloat(tickers.btc_idr.last);
+      const bPrev = parseFloat(prices24h.btc_idr);
+      btcChg = ((bLast - bPrev) / bPrev) * 100;
+      const btcColor = btcChg >= 0 ? "#10b981" : "#ef4444";
+      btcPill.innerHTML = `BTC 24H: <span style="color:${btcColor}">${btcChg >= 0 ? "+" : ""}${btcChg.toFixed(2)}%</span>`;
+    }
+
     let candidates = [];
     for (const [pairKey, info] of Object.entries(tickers)) {
-      if (!pairKey.endsWith("_idr")) continue;
+      if (!pairKey.endsWith("_idr") || pairKey === "usdt_idr" || pairKey === "usdc_idr") continue;
       const last = parseFloat(info.last);
       const volIdr = parseFloat(info.vol_idr);
       const prevPrice = parseFloat(prices24h[pairKey]);
@@ -259,13 +399,14 @@ async function startScan() {
           tvSymbol: pairKey.replace("_", "").toUpperCase(),
           last,
           volIdr,
-          chgPct
+          chgPct,
+          outperformBTC: chgPct > btcChg + 1.0
         });
       }
     }
 
     candidates.sort((a, b) => b.volIdr - a.volIdr);
-    candidates = candidates.slice(0, 20);
+    candidates = candidates.slice(0, 22);
 
     if (candidates.length === 0) {
       status.textContent = "Tidak ada koin IDR yang lolos filter volume & kenaikan saat ini.";
@@ -275,12 +416,12 @@ async function startScan() {
 
     const nowSec = Math.floor(Date.now() / 1000);
     const secPerBar = tf === "1D" ? 86400 : parseInt(tf) * 60;
-    const fromSec = nowSec - (secPerBar * 80);
+    const fromSec = nowSec - (secPerBar * 120);
 
     let analyzed = [];
     for (let i = 0; i < candidates.length; i++) {
       const c = candidates[i];
-      status.textContent = `2/3 Menganalisa teknikal (${i + 1}/${candidates.length}): ${c.symbol}/IDR...`;
+      status.textContent = `2/3 Analisa Smart Money (${i + 1}/${candidates.length}): ${c.symbol}/IDR...`;
 
       try {
         const chartUrl = `${API_HOST}/tradingview/history_v2?symbol=${c.tvSymbol}&tf=${tf}&from=${fromSec}&to=${nowSec}`;
@@ -288,23 +429,94 @@ async function startScan() {
 
         if (Array.isArray(candles) && candles.length >= 50) {
           const closes = candles.map(x => parseFloat(x.Close));
+          const highs = candles.map(x => parseFloat(x.High));
+          const lows = candles.map(x => parseFloat(x.Low));
           const vols = candles.map(x => parseFloat(x.Volume));
 
           const ema20 = calcEMA(closes, 20);
           const ema50 = calcEMA(closes, 50);
+          const ema100 = calcEMA(closes, 100);
           const rsi = calcRSI(closes, 14);
+          const adxObj = calcADX(candles, 14);
 
           const avgVol = vols.slice(-21, -1).reduce((a, b) => a + b, 0) / 20;
           const lastVol = vols[vols.length - 1];
           const volSpike = avgVol > 0 ? (lastVol / avgVol) : 1;
 
-          let score = 0;
-          if (c.last > ema20) score++;
-          if (ema20 > ema50) score++;
-          if (rsi >= 50 && rsi <= 68) score++;
-          if (volSpike >= 1.2) score++;
+          // Deteksi Posisi dalam Range 20 Candle (Anti Pucuk)
+          const high20 = Math.max(...highs.slice(-20));
+          const low20 = Math.min(...lows.slice(-20));
+          const rangePos = high20 > low20 ? ((c.last - low20) / (high20 - low20)) * 100 : 50;
 
-          analyzed.push({ ...c, ema20, ema50, rsi, volSpike, score });
+          // Deteksi Squeeze (Konsolidasi Ketat 5 candle terakhir vs 20 candle)
+          const range5 = (Math.max(...highs.slice(-5)) - Math.min(...lows.slice(-5))) / c.last;
+          const range20 = (high20 - low20) / c.last;
+          const isBreakoutSqueeze = range20 > 0 && (range5 / range20) < 0.55 && c.last > ema20;
+
+          // Hitung Skor Konfluensi 6 Lapis
+          let score = 0;
+          let tags = [];
+
+          // 1. Tren EMA 20 > EMA 50 & Harga > EMA 20
+          if (c.last > ema20 && ema20 > ema50) {
+            score++;
+            tags.push("EMA Bullish");
+          } else if (c.last > ema20) {
+            tags.push("Rebound EMA20");
+          }
+
+          // 2. Tren Besar EMA 100 (Adaptif untuk koin baru)
+          if (ema100 !== null) {
+            if (c.last > ema100) {
+              score++;
+              tags.push("> EMA100");
+            }
+          } else if (c.last > ema50) {
+            score++;
+            tags.push("New Coin > EMA50");
+          }
+
+          // 3. Kekuatan Tren ADX >= 20 & DI+ > DI-
+          if (adxObj && adxObj.adx >= 20 && adxObj.bullDI) {
+            score++;
+            tags.push(`ADX Kuat (${adxObj.adx.toFixed(0)})`);
+          }
+
+          // 4. Momentum RSI Sehat (50 - 66)
+          if (rsi >= 50 && rsi <= 66) {
+            score++;
+            tags.push("RSI Ideal");
+          } else if (rsi > 70) {
+            tags.push("Rawan Overbought");
+          }
+
+          // 5. Volume Spike >= 1.3x
+          if (volSpike >= 1.3) {
+            score++;
+            tags.push(`Vol ${volSpike.toFixed(1)}x`);
+          }
+
+          // 6. Unggul dari BTC (Relative Strength)
+          if (c.outperformBTC) {
+            score++;
+            tags.push("Kalahkan BTC");
+          }
+
+          if (isBreakoutSqueeze) {
+            tags.push("Lepas Konsolidasi");
+          }
+
+          analyzed.push({
+            ...c,
+            ema20,
+            ema50,
+            rsi,
+            adx: adxObj ? adxObj.adx : null,
+            volSpike,
+            rangePos,
+            score,
+            tags
+          });
         }
       } catch (err) {}
 
@@ -312,25 +524,34 @@ async function startScan() {
     }
 
     analyzed.sort((a, b) => b.score - a.score || b.volSpike - a.volSpike);
-    status.textContent = `3/3 Selesai! Ditemukan ${analyzed.length} kandidat likuid di Indodax.`;
+    status.textContent = `3/3 Selesai! ${analyzed.length} kandidat likuid diurutkan berdasarkan skor konfluensi tertinggi.`;
 
     analyzed.forEach(item => {
-      const tier = item.score >= 3 ? "strong" : (item.score === 2 ? "watch" : "normal");
-      const label = item.score >= 3 ? `STRONG (${item.score}/4)` : (item.score === 2 ? `WATCH (${item.score}/4)` : `WAIT (${item.score}/4)`);
-      const trendTxt = (item.last > item.ema20 && item.ema20 > item.ema50) ? "Bullish" : (item.last > item.ema20 ? "Rebound" : "Sideways");
+      const tier = item.score >= 4 ? "sniper" : (item.score >= 3 ? "watch" : "normal");
+      const label = item.score >= 4 ? `SNIPER (${item.score}/6)` : (item.score === 3 ? `SIAP (${item.score}/6)` : `PANTAU (${item.score}/6)`);
+      const tagsHtml = item.tags.map(t => `<span class="tag ${t.includes('Overbought') ? 'warn' : ''}">${t}</span>`).join("");
 
       const card = document.createElement("div");
       card.className = `card ${tier}`;
       card.innerHTML = `
-        <div class="row-top">
-          <div class="pair">${item.symbol}/IDR <span style="color:var(--green);font-size:0.85rem;">+${item.chgPct.toFixed(2)}%</span></div>
-          <div class="badge ${tier}">${label}</div>
+        <div>
+          <div class="row-top">
+            <div class="pair">${item.symbol}/IDR <span style="color:var(--green);font-size:0.85rem;">+${item.chgPct.toFixed(2)}%</span></div>
+            <div class="badge ${tier}">${label}</div>
+          </div>
+          <div class="price-line">Harga: <b>Rp${item.last.toLocaleString("id-ID")}</b> &bull; Vol: <b>${formatIDR(item.volIdr)}</b></div>
+          <div class="tags">${tagsHtml}</div>
         </div>
-        <div style="font-size:0.85rem;">Harga: <b>Rp${item.last.toLocaleString("id-ID")}</b> &bull; Vol 24H: <b>${formatIDR(item.volIdr)}</b></div>
-        <div class="metrics">
-          <span>RSI (14)<b>${item.rsi ? item.rsi.toFixed(1) : "-"}</b></span>
-          <span>Tren EMA<b>${trendTxt}</b></span>
-          <span>Lonjakan Vol<b>${item.volSpike.toFixed(1)}x</b></span>
+        <div>
+          <div class="metrics">
+            <span>RSI (14)<b>${item.rsi ? item.rsi.toFixed(1) : "-"}</b></span>
+            <span>ADX (14)<b>${item.adx ? item.adx.toFixed(1) : "-"}</b></span>
+            <span>Lonjakan Vol<b>${item.volSpike.toFixed(1)}x</b></span>
+          </div>
+          <div class="actions">
+            <a class="btn-link" href="https://id.tradingview.com/chart/?symbol=INDODAX:${item.tvSymbol}" target="_blank">Grafik TV</a>
+            <a class="btn-link" href="https://indodax.com/market/${item.tvSymbol}" target="_blank">Buka Indodax</a>
+          </div>
         </div>
       `;
       resultsDiv.appendChild(card);
