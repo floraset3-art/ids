@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Indodax Smart Money Sniper V2</title>
+  <title>Indodax Smart Money Sniper V2.2</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -15,7 +15,6 @@
       --yellow: #f59e0b;
       --red: #ef4444;
       --cyan: #06b6d4;
-      --purple: #a855f7;
     }
     * {
       box-sizing: border-box;
@@ -225,7 +224,7 @@
 
   <div class="header">
     <div>
-      <h1>Indodax Smart Money Sniper V2</h1>
+      <h1>Indodax Smart Money Sniper V2.2</h1>
       <div class="sub">Deteksi Akumulasi, Kekuatan Tren ADX &amp; Kekuatan Relatif vs BTC</div>
     </div>
     <div id="btcStatus" class="btc-pill">BTC 24H: Menunggu Scan...</div>
@@ -242,25 +241,29 @@
     </div>
     <div class="control-group">
       <label>Min. Volume 24H (Miliar Rp)</label>
-      <input type="number" id="minVol" value="1" step="0.5" min="0.1" />
+      <input type="number" id="minVol" value="0.2" step="0.1" min="0" />
     </div>
     <div class="control-group">
       <label>Min. Kenaikan 24H (%)</label>
-      <input type="number" id="minChg" value="1.0" step="0.5" />
+      <input type="number" id="minChg" value="-5.0" step="0.5" />
     </div>
     <div class="control-group">
       <label>Max. Kenaikan 24H (%)</label>
-      <input type="number" id="maxChg" value="15" step="1" />
+      <input type="number" id="maxChg" value="50" step="1" />
     </div>
-    <button id="scanBtn" onclick="startScan()">PINDAI SMART MONEY INDODAX V2</button>
+    <button id="scanBtn" onclick="startScan()">PINDAI SMART MONEY INDODAX V2.2</button>
   </div>
 
-  <div id="status">Siap memindai seluruh pasangan IDR dengan filter 6 lapis.</div>
+  <div id="status">Siap memindai seluruh pasangan IDR Indodax.</div>
   <div id="results" class="grid"></div>
 
 <script>
 const API_HOST = "https://indodax.com";
-const PROXY_HOST = "https://api.allorigins.win/raw?url=";
+const PROXY_LIST = [
+  "https://corsproxy.io/?",
+  "https://api.allorigins.win/raw?url=",
+  "https://api.codetabs.com/v1/proxy?quest="
+];
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
 function calcEMA(closes, period) {
@@ -348,10 +351,24 @@ function formatIDR(num) {
 async function fetchWithFallback(url) {
   try {
     const res = await fetch(url);
-    if (res.ok) return await res.json();
+    if (res.ok) {
+      const data = await res.json();
+      if (data && typeof data === "object") return data;
+    }
   } catch (e) {}
-  const res2 = await fetch(PROXY_HOST + encodeURIComponent(url));
-  return await res2.json();
+
+  for (const proxy of PROXY_LIST) {
+    try {
+      const target = proxy.includes("allorigins") ? proxy + encodeURIComponent(url) : proxy + url;
+      const res2 = await fetch(target);
+      if (res2.ok) {
+        const text = await res2.text();
+        const parsed = JSON.parse(text);
+        if (parsed && typeof parsed === "object") return parsed;
+      }
+    } catch (e) {}
+  }
+  throw new Error("Semua jalur proxy gagal");
 }
 
 async function startScan() {
@@ -378,20 +395,27 @@ async function startScan() {
     if (tickers.btc_idr && prices24h.btc_idr) {
       const bLast = parseFloat(tickers.btc_idr.last);
       const bPrev = parseFloat(prices24h.btc_idr);
-      btcChg = ((bLast - bPrev) / bPrev) * 100;
-      const btcColor = btcChg >= 0 ? "#10b981" : "#ef4444";
-      btcPill.innerHTML = `BTC 24H: <span style="color:${btcColor}">${btcChg >= 0 ? "+" : ""}${btcChg.toFixed(2)}%</span>`;
+      if (bLast > 0 && bPrev > 0) {
+        btcChg = ((bLast - bPrev) / bPrev) * 100;
+        const btcColor = btcChg >= 0 ? "#10b981" : "#ef4444";
+        btcPill.innerHTML = `BTC 24H: <span style="color:${btcColor}">${btcChg >= 0 ? "+" : ""}${btcChg.toFixed(2)}%</span>`;
+      }
     }
 
     let candidates = [];
+    let totalIdrPairs = 0;
+
     for (const [pairKey, info] of Object.entries(tickers)) {
       if (!pairKey.endsWith("_idr") || pairKey === "usdt_idr" || pairKey === "usdc_idr") continue;
-      const last = parseFloat(info.last);
-      const volIdr = parseFloat(info.vol_idr);
-      const prevPrice = parseFloat(prices24h[pairKey]);
-      if (!last || !prevPrice || volIdr < minVol) continue;
+      totalIdrPairs++;
 
-      const chgPct = ((last - prevPrice) / prevPrice) * 100;
+      const last = parseFloat(info.last);
+      const volIdr = parseFloat(info.vol_idr) || 0;
+      const prevPrice = parseFloat(prices24h[pairKey]) || last;
+
+      if (!last || last <= 0 || volIdr < minVol) continue;
+
+      const chgPct = prevPrice > 0 ? ((last - prevPrice) / prevPrice) * 100 : 0;
       if (chgPct >= minChg && chgPct <= maxChg) {
         candidates.push({
           pairKey,
@@ -406,10 +430,10 @@ async function startScan() {
     }
 
     candidates.sort((a, b) => b.volIdr - a.volIdr);
-    candidates = candidates.slice(0, 22);
+    candidates = candidates.slice(0, 20);
 
     if (candidates.length === 0) {
-      status.textContent = "Tidak ada koin IDR yang lolos filter volume & kenaikan saat ini.";
+      status.textContent = `Terbaca ${totalIdrPairs} koin IDR, 0 koin lolos batas filter. Coba ubah Min. Volume ke 0.`;
       btn.disabled = false;
       return;
     }
@@ -419,45 +443,44 @@ async function startScan() {
     const fromSec = nowSec - (secPerBar * 120);
 
     let analyzed = [];
+    let chartFailCount = 0;
+
     for (let i = 0; i < candidates.length; i++) {
       const c = candidates[i];
       status.textContent = `2/3 Analisa Smart Money (${i + 1}/${candidates.length}): ${c.symbol}/IDR...`;
 
+      let gotChart = false;
       try {
         const chartUrl = `${API_HOST}/tradingview/history_v2?symbol=${c.tvSymbol}&tf=${tf}&from=${fromSec}&to=${nowSec}`;
         const candles = await fetchWithFallback(chartUrl);
 
-        if (Array.isArray(candles) && candles.length >= 50) {
+        if (Array.isArray(candles) && candles.length >= 25) {
+          gotChart = true;
           const closes = candles.map(x => parseFloat(x.Close));
           const highs = candles.map(x => parseFloat(x.High));
           const lows = candles.map(x => parseFloat(x.Low));
           const vols = candles.map(x => parseFloat(x.Volume));
 
           const ema20 = calcEMA(closes, 20);
-          const ema50 = calcEMA(closes, 50);
+          const ema50 = calcEMA(closes, Math.min(50, closes.length));
           const ema100 = calcEMA(closes, 100);
           const rsi = calcRSI(closes, 14);
           const adxObj = calcADX(candles, 14);
 
-          const avgVol = vols.slice(-21, -1).reduce((a, b) => a + b, 0) / 20;
+          const lookbackVol = Math.min(20, vols.length - 1);
+          const avgVol = lookbackVol > 0 ? vols.slice(-lookbackVol - 1, -1).reduce((a, b) => a + b, 0) / lookbackVol : 0;
           const lastVol = vols[vols.length - 1];
           const volSpike = avgVol > 0 ? (lastVol / avgVol) : 1;
 
-          // Deteksi Posisi dalam Range 20 Candle (Anti Pucuk)
           const high20 = Math.max(...highs.slice(-20));
           const low20 = Math.min(...lows.slice(-20));
-          const rangePos = high20 > low20 ? ((c.last - low20) / (high20 - low20)) * 100 : 50;
-
-          // Deteksi Squeeze (Konsolidasi Ketat 5 candle terakhir vs 20 candle)
           const range5 = (Math.max(...highs.slice(-5)) - Math.min(...lows.slice(-5))) / c.last;
           const range20 = (high20 - low20) / c.last;
           const isBreakoutSqueeze = range20 > 0 && (range5 / range20) < 0.55 && c.last > ema20;
 
-          // Hitung Skor Konfluensi 6 Lapis
           let score = 0;
           let tags = [];
 
-          // 1. Tren EMA 20 > EMA 50 & Harga > EMA 20
           if (c.last > ema20 && ema20 > ema50) {
             score++;
             tags.push("EMA Bullish");
@@ -465,7 +488,6 @@ async function startScan() {
             tags.push("Rebound EMA20");
           }
 
-          // 2. Tren Besar EMA 100 (Adaptif untuk koin baru)
           if (ema100 !== null) {
             if (c.last > ema100) {
               score++;
@@ -476,13 +498,11 @@ async function startScan() {
             tags.push("New Coin > EMA50");
           }
 
-          // 3. Kekuatan Tren ADX >= 20 & DI+ > DI-
           if (adxObj && adxObj.adx >= 20 && adxObj.bullDI) {
             score++;
             tags.push(`ADX Kuat (${adxObj.adx.toFixed(0)})`);
           }
 
-          // 4. Momentum RSI Sehat (50 - 66)
           if (rsi >= 50 && rsi <= 66) {
             score++;
             tags.push("RSI Ideal");
@@ -490,13 +510,11 @@ async function startScan() {
             tags.push("Rawan Overbought");
           }
 
-          // 5. Volume Spike >= 1.3x
           if (volSpike >= 1.3) {
             score++;
             tags.push(`Vol ${volSpike.toFixed(1)}x`);
           }
 
-          // 6. Unggul dari BTC (Relative Strength)
           if (c.outperformBTC) {
             score++;
             tags.push("Kalahkan BTC");
@@ -508,35 +526,51 @@ async function startScan() {
 
           analyzed.push({
             ...c,
-            ema20,
-            ema50,
             rsi,
             adx: adxObj ? adxObj.adx : null,
             volSpike,
-            rangePos,
             score,
             tags
           });
         }
       } catch (err) {}
 
+      if (!gotChart) {
+        chartFailCount++;
+        let fallbackScore = c.outperformBTC ? 1 : 0;
+        let fallbackTags = ["Data Dasar 24H"];
+        if (c.outperformBTC) fallbackTags.push("Kalahkan BTC");
+        analyzed.push({
+          ...c,
+          rsi: null,
+          adx: null,
+          volSpike: 1.0,
+          score: fallbackScore,
+          tags: fallbackTags
+        });
+      }
+
       await sleep(220);
     }
 
-    analyzed.sort((a, b) => b.score - a.score || b.volSpike - a.volSpike);
-    status.textContent = `3/3 Selesai! ${analyzed.length} kandidat likuid diurutkan berdasarkan skor konfluensi tertinggi.`;
+    analyzed.sort((a, b) => b.score - a.score || b.volSpike - a.volSpike || b.volIdr - a.volIdr);
+    status.textContent = chartFailCount === candidates.length
+      ? `3/3 Selesai! ${analyzed.length} kandidat IDR ditemukan (mode dasar karena endpoint chart sedang dibatasi server).`
+      : `3/3 Selesai! ${analyzed.length} kandidat likuid diurutkan berdasarkan skor konfluensi tertinggi.`;
 
     analyzed.forEach(item => {
-      const tier = item.score >= 4 ? "sniper" : (item.score >= 3 ? "watch" : "normal");
-      const label = item.score >= 4 ? `SNIPER (${item.score}/6)` : (item.score === 3 ? `SIAP (${item.score}/6)` : `PANTAU (${item.score}/6)`);
+      const tier = item.score >= 4 ? "sniper" : (item.score >= 2 ? "watch" : "normal");
+      const label = item.score >= 4 ? `SNIPER (${item.score}/6)` : (item.score >= 2 ? `SIAP (${item.score}/6)` : `PANTAU (${item.score}/6)`);
       const tagsHtml = item.tags.map(t => `<span class="tag ${t.includes('Overbought') ? 'warn' : ''}">${t}</span>`).join("");
+      const chgColor = item.chgPct >= 0 ? "var(--green)" : "var(--red)";
+      const chgSign = item.chgPct >= 0 ? "+" : "";
 
       const card = document.createElement("div");
       card.className = `card ${tier}`;
       card.innerHTML = `
         <div>
           <div class="row-top">
-            <div class="pair">${item.symbol}/IDR <span style="color:var(--green);font-size:0.85rem;">+${item.chgPct.toFixed(2)}%</span></div>
+            <div class="pair">${item.symbol}/IDR <span style="color:${chgColor};font-size:0.85rem;">${chgSign}${item.chgPct.toFixed(2)}%</span></div>
             <div class="badge ${tier}">${label}</div>
           </div>
           <div class="price-line">Harga: <b>Rp${item.last.toLocaleString("id-ID")}</b> &bull; Vol: <b>${formatIDR(item.volIdr)}</b></div>
@@ -546,7 +580,7 @@ async function startScan() {
           <div class="metrics">
             <span>RSI (14)<b>${item.rsi ? item.rsi.toFixed(1) : "-"}</b></span>
             <span>ADX (14)<b>${item.adx ? item.adx.toFixed(1) : "-"}</b></span>
-            <span>Lonjakan Vol<b>${item.volSpike.toFixed(1)}x</b></span>
+            <span>Lonjakan Vol<b>${item.volSpike ? item.volSpike.toFixed(1) + "x" : "-"}</b></span>
           </div>
           <div class="actions">
             <a class="btn-link" href="https://id.tradingview.com/chart/?symbol=INDODAX:${item.tvSymbol}" target="_blank">Grafik TV</a>
@@ -558,7 +592,7 @@ async function startScan() {
     });
 
   } catch (e) {
-    status.textContent = "Gagal mengambil data Indodax. Periksa koneksi internet dan coba lagi.";
+    status.textContent = "Koneksi ke API Indodax diblokir sementara oleh proxy/jaringan. Tunggu 10 detik dan coba klik ulang.";
   }
 
   btn.disabled = false;
