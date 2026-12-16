@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Indodax Smart Money Sniper V4 (Deteksi Akumulasi Bandar)</title>
+  <title>Indodax Smart Money Sniper V4.2 (Binance + Gate.io + MEXC)</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -202,9 +202,10 @@
       border-color: #6b21a8;
       background: rgba(168, 85, 247, 0.15);
     }
-    .tag.warn {
-      color: var(--yellow);
-      border-color: #4d3812;
+    .tag.src {
+      color: #94a3b8;
+      border-color: #334155;
+      background: rgba(51, 65, 85, 0.25);
     }
     .metrics {
       display: grid;
@@ -247,8 +248,8 @@
 
   <div class="header">
     <div>
-      <h1>Indodax Smart Money Sniper V4</h1>
-      <div class="sub">Detektor Akumulasi Bandar Sebelum Meledak, Swing &amp; Scalping</div>
+      <h1>Indodax Smart Money Sniper V4.2</h1>
+      <div class="sub">Jalur Data: Binance + Gate.io + MEXC &bull; Deteksi Akumulasi Bandar</div>
     </div>
     <div id="btcStatus" class="btc-pill">BTC 24H: Menunggu Scan...</div>
   </div>
@@ -278,9 +279,9 @@
       <input type="number" id="maxChg" value="8.0" step="1" />
     </div>
     <div id="modeTip" class="mode-note">
-      🕵️ <b>Mode Deteksi Akumulasi Aktif:</b> Menangkap koin yang masih diam/konsolidasi sempit (belum meledak), tetapi volume hijau mendominasi volume merah, muncul sumbu tahanan bawah, dan lantai harga perlahan naik (Higher Low).
+      🕵️ <b>Mode Deteksi Akumulasi V4.2 Aktif:</b> Menarik data grafik dari Binance, <b>Gate.io</b>, dan <b>MEXC</b> agar hampir seluruh altcoin &amp; meme coin Indodax (seperti CHILLGUY, MEW, dll.) terisi penuh indikatornya.
     </div>
-    <button id="scanBtn" onclick="startScan()">🔍 PINDAI AKUMULASI &amp; SNIPER V4</button>
+    <button id="scanBtn" onclick="startScan()">🔍 PINDAI AKUMULASI &amp; SNIPER V4.2</button>
   </div>
 
   <div id="status">Siap mendeteksi koin yang sedang diakumulasi di Indodax.</div>
@@ -300,7 +301,7 @@ function onTfChange() {
     minVolInput.value = "0.2";
     minChgInput.value = "-3.5";
     maxChgInput.value = "8.0";
-    modeTip.innerHTML = "🕵️ <b>Mode Deteksi Akumulasi Aktif:</b> Menangkap koin yang masih diam/konsolidasi sempit (belum meledak), tetapi volume hijau mendominasi volume merah, muncul sumbu tahanan bawah, dan lantai harga perlahan naik (Higher Low).";
+    modeTip.innerHTML = "🕵️ <b>Mode Deteksi Akumulasi V4.2 Aktif:</b> Menarik data grafik dari Binance, <b>Gate.io</b>, dan <b>MEXC</b> agar hampir seluruh altcoin &amp; meme coin Indodax terisi penuh indikatornya.";
   } else if (val === "5m" || val === "15m") {
     minVolInput.value = "2";
     minChgInput.value = "-2.0";
@@ -382,7 +383,6 @@ function calcADX(candles, period = 14) {
 }
 
 function analyzeAccumulation(candles) {
-  // Analisa 14 candle terakhir untuk mendeteksi jejak pengumpulan barang diam-diam
   const recent = candles.slice(-14);
   if (recent.length < 14) return null;
 
@@ -403,12 +403,10 @@ function analyzeAccumulation(candles) {
 
   const buyVolRatio = redVol > 0 ? (greenVol / redVol) : 2.0;
 
-  // Cek apakah lantai harga perlahan merangkak naik (Higher Low)
   const firstHalfLows = Math.min(...recent.slice(0, 7).map(c => c.l));
   const secondHalfLows = Math.min(...recent.slice(7).map(c => c.l));
   const isHigherLow = secondHalfLows > firstHalfLows;
 
-  // Cek apakah harga terjepit sempit (Konsolidasi / Kotak Akumulasi)
   const highs = recent.map(c => c.h);
   const lows = recent.map(c => c.l);
   const maxH = Math.max(...highs);
@@ -417,7 +415,6 @@ function analyzeAccumulation(candles) {
   const lastClose = recent[recent.length - 1].c;
   const distToCeilingPct = maxH > 0 ? ((maxH - lastClose) / maxH) * 100 : 100;
 
-  // Hitung skor akumulasi (0 - 6)
   let score = 0;
   let tags = [];
 
@@ -458,6 +455,20 @@ function formatIDR(num) {
   return "Rp" + num.toLocaleString("id-ID");
 }
 
+async function fetchJsonSmart(url) {
+  try {
+    const res = await fetch(url);
+    if (res.ok) return await res.json();
+  } catch (e) {}
+  // Fallback CORS ringan hanya jika endpoint tidak mengirim header CORS langsung
+  try {
+    const proxyUrl = "https://api.allorigins.win/raw?url=" + encodeURIComponent(url);
+    const res2 = await fetch(proxyUrl);
+    if (res2.ok) return await res2.json();
+  } catch (e) {}
+  return null;
+}
+
 async function getIndodaxTickers() {
   const cgPages = [1, 2, 3];
   let allTickers = [];
@@ -474,20 +485,61 @@ async function getIndodaxTickers() {
   throw new Error("Gagal memuat daftar pasar Indodax");
 }
 
-async function getGlobalCandles(symbol, rawTf) {
+// Multi-Source Candle Fetcher: Binance Spot -> Gate.io Spot -> MEXC Spot
+async function getMultiSourceCandles(symbol, rawTf) {
   const pair = symbol + "USDT";
-  const url = `https://data-api.binance.vision/api/v3/klines?symbol=${pair}&interval=${rawTf}&limit=110`;
-  const res = await fetch(url);
-  if (!res.ok) return null;
-  const raw = await res.json();
-  if (!Array.isArray(raw)) return null;
-  return raw.map(k => ({
-    o: parseFloat(k[1]),
-    h: parseFloat(k[2]),
-    l: parseFloat(k[3]),
-    c: parseFloat(k[4]),
-    v: parseFloat(k[5])
-  }));
+
+  // 1. Binance Vision Spot
+  try {
+    const bUrl = `https://data-api.binance.vision/api/v3/klines?symbol=${pair}&interval=${rawTf}&limit=110`;
+    const bRes = await fetch(bUrl);
+    if (bRes.ok) {
+      const raw = await bRes.json();
+      if (Array.isArray(raw) && raw.length >= 25) {
+        const candles = raw.map(k => ({
+          o: parseFloat(k[1]), h: parseFloat(k[2]), l: parseFloat(k[3]), c: parseFloat(k[4]), v: parseFloat(k[5])
+        }));
+        return { source: "Binance", candles };
+      }
+    }
+  } catch (e) {}
+
+  // 2. Gate.io Public Spot API v4 (Format: [timestamp, quote_vol, close, high, low, open, base_vol, window_closed])
+  try {
+    const gatePair = symbol + "_USDT";
+    const gUrl = `https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair=${gatePair}&interval=${rawTf}&limit=110`;
+    const raw = await fetchJsonSmart(gUrl);
+    if (Array.isArray(raw) && raw.length >= 25) {
+      const candles = raw.map(k => ({
+        o: parseFloat(k[5]),
+        h: parseFloat(k[3]),
+        l: parseFloat(k[4]),
+        c: parseFloat(k[2]),
+        v: parseFloat(k[1]) // memakai volume quote USDT agar konsisten
+      }));
+      return { source: "Gate.io", candles };
+    }
+  } catch (e) {}
+
+  // 3. MEXC Public Spot API v3 (Format sama seperti Binance: [openTime, open, high, low, close, volume, ...])
+  try {
+    const mexcMap = { "5m": "5m", "15m": "15m", "1h": "60m", "4h": "4h", "1d": "1d" };
+    const mInt = mexcMap[rawTf] || "4h";
+    const mUrl = `https://api.mexc.com/api/v3/klines?symbol=${pair}&interval=${mInt}&limit=110`;
+    const raw = await fetchJsonSmart(mUrl);
+    if (Array.isArray(raw) && raw.length >= 25) {
+      const candles = raw.map(k => ({
+        o: parseFloat(k[1]),
+        h: parseFloat(k[2]),
+        l: parseFloat(k[3]),
+        c: parseFloat(k[4]),
+        v: parseFloat(k[5])
+      }));
+      return { source: "MEXC", candles };
+    }
+  } catch (e) {}
+
+  return null;
 }
 
 async function startScan() {
@@ -551,21 +603,23 @@ async function startScan() {
 
       if (lastIdr <= 0 || volIdr < minVol) continue;
 
-      const chgPct = global24hMap[sym] !== undefined ? global24hMap[sym] : 0;
-      if (chgPct >= minChg && chgPct <= maxChg) {
+      const hasGlobalChg = global24hMap[sym] !== undefined;
+      const chgPct = hasGlobalChg ? global24hMap[sym] : 0;
+
+      if (!hasGlobalChg || (chgPct >= minChg && chgPct <= maxChg)) {
         candidates.push({
           symbol: sym,
           tvSymbol: sym + "IDR",
           last: lastIdr,
           volIdr,
           chgPct,
-          outperformBTC: chgPct > btcChg + 1.0
+          hasGlobalChg,
+          outperformBTC: hasGlobalChg && (chgPct > btcChg + 1.0)
         });
       }
     }
 
     candidates.sort((a, b) => b.volIdr - a.volIdr);
-    // Di mode akumulasi, kita periksa hingga 35 koin IDR agar koin mid-cap tersembunyi ikut terpindai
     candidates = candidates.slice(0, isAccumMode ? 35 : 25);
 
     if (candidates.length === 0) {
@@ -577,17 +631,25 @@ async function startScan() {
     let analyzed = [];
     for (let i = 0; i < candidates.length; i++) {
       const c = candidates[i];
-      status.textContent = `2/3 ${isAccumMode ? "Mendeteksi Jejak Akumulasi" : "Analisa Teknikal"} (${i + 1}/${candidates.length}): ${c.symbol}/IDR...`;
+      status.textContent = `2/3 ${isAccumMode ? "Mendeteksi Akumulasi" : "Analisa Teknikal"} (${i + 1}/${candidates.length}): ${c.symbol}/IDR...`;
 
-      let candles = null;
-      try {
-        candles = await getGlobalCandles(c.symbol, rawTf);
-      } catch (e) {}
+      const fetched = await getMultiSourceCandles(c.symbol, rawTf);
 
-      if (candles && candles.length >= 30) {
+      if (fetched && fetched.candles && fetched.candles.length >= 25) {
+        const candles = fetched.candles;
         const closes = candles.map(x => x.c);
         const vols = candles.map(x => x.v);
         const lastClose = closes[closes.length - 1];
+
+        let effectiveChg = c.chgPct;
+        if (!c.hasGlobalChg && candles.length >= 7) {
+          const bars24h = rawTf === "4h" ? 6 : (rawTf === "1h" ? 24 : 1);
+          const refIdx = Math.max(0, candles.length - 1 - bars24h);
+          const refClose = closes[refIdx];
+          if (refClose > 0) effectiveChg = ((lastClose - refClose) / refClose) * 100;
+        }
+
+        const outperform = effectiveChg > btcChg + 1.0;
 
         const ema9 = calcEMA(closes, 9);
         const ema21 = calcEMA(closes, 21);
@@ -606,17 +668,20 @@ async function startScan() {
           let score = acc ? acc.score : 0;
           let tags = acc ? [...acc.tags] : [];
 
-          if (c.outperformBTC) {
+          if (outperform) {
             score++;
             tags.push("Kalahkan BTC");
           }
-          if (lastClose > ema21) {
+          if (ema21 && lastClose > ema21) {
             tags.push("Di Atas EMA21");
           }
+          tags.push(`Data: ${fetched.source}`);
 
           analyzed.push({
             ...c,
+            chgPct: effectiveChg,
             isAccumMode: true,
+            hasData: true,
             rsi,
             buyVolRatio: acc ? acc.buyVolRatio : 1,
             boxRangePct: acc ? acc.boxRangePct : 0,
@@ -628,24 +693,27 @@ async function startScan() {
           let tags = [];
 
           if (isScalp) {
-            if (lastClose > ema9 && ema9 > ema21) { score++; tags.push("EMA 9/21 Naik"); }
-            if (lastClose > ema50) { score++; tags.push("> EMA50"); }
+            if (ema9 && ema21 && lastClose > ema9 && ema9 > ema21) { score++; tags.push("EMA 9/21 Naik"); }
+            if (ema50 && lastClose > ema50) { score++; tags.push("> EMA50"); }
             if (adxObj && adxObj.adx >= 22 && adxObj.bullDI) { score++; tags.push(`Momentum (${adxObj.adx.toFixed(0)})`); }
-            if (rsi >= 52 && rsi <= 68) { score++; tags.push("RSI Scalp"); }
+            if (rsi && rsi >= 52 && rsi <= 68) { score++; tags.push("RSI Scalp"); }
             if (volSpike >= 1.5) { score++; tags.push(`Vol ${volSpike.toFixed(1)}x`); }
-            if (c.outperformBTC) { score++; tags.push("Kalahkan BTC"); }
+            if (outperform) { score++; tags.push("Kalahkan BTC"); }
           } else {
-            if (lastClose > ema21 && ema21 > ema50) { score++; tags.push("EMA Bullish"); }
-            if (ema100 !== null ? lastClose > ema100 : lastClose > ema50) { score++; tags.push(ema100 ? "> EMA100" : "> EMA50"); }
+            if (ema21 && ema50 && lastClose > ema21 && ema21 > ema50) { score++; tags.push("EMA Bullish"); }
+            if (ema100 !== null ? lastClose > ema100 : (ema50 && lastClose > ema50)) { score++; tags.push(ema100 ? "> EMA100" : "> EMA50"); }
             if (adxObj && adxObj.adx >= 20 && adxObj.bullDI) { score++; tags.push(`ADX (${adxObj.adx.toFixed(0)})`); }
-            if (rsi >= 50 && rsi <= 66) { score++; tags.push("RSI Ideal"); }
+            if (rsi && rsi >= 50 && rsi <= 66) { score++; tags.push("RSI Ideal"); }
             if (volSpike >= 1.3) { score++; tags.push(`Vol ${volSpike.toFixed(1)}x`); }
-            if (c.outperformBTC) { score++; tags.push("Kalahkan BTC"); }
+            if (outperform) { score++; tags.push("Kalahkan BTC"); }
           }
+          tags.push(`Data: ${fetched.source}`);
 
           analyzed.push({
             ...c,
+            chgPct: effectiveChg,
             isAccumMode: false,
+            hasData: true,
             rsi,
             adx: adxObj ? adxObj.adx : null,
             volSpike,
@@ -654,42 +722,52 @@ async function startScan() {
           });
         }
       } else {
-        let score = c.outperformBTC ? 1 : 0;
-        let tags = ["Eksklusif Indodax"];
-        if (c.outperformBTC) tags.push("Kalahkan BTC");
         analyzed.push({
           ...c,
           isAccumMode,
+          hasData: false,
           rsi: null,
           adx: null,
           volSpike: null,
           buyVolRatio: null,
           boxRangePct: null,
-          score,
-          tags
+          score: 0,
+          tags: ["Khusus Lokal Indodax"]
         });
       }
 
-      await sleep(75);
+      await sleep(90);
     }
 
-    analyzed.sort((a, b) => b.score - a.score || (b.buyVolRatio || b.volSpike || 0) - (a.buyVolRatio || a.volSpike || 0));
-    status.textContent = `3/3 Selesai! ${analyzed.length} koin IDR dipindai (${isAccumMode ? "Mode Akumulasi " + rawTf.toUpperCase() : rawTf.toUpperCase()}).`;
+    analyzed.sort((a, b) => {
+      if (a.hasData !== b.hasData) return a.hasData ? -1 : 1;
+      return b.score - a.score || (b.buyVolRatio || b.volSpike || 0) - (a.buyVolRatio || a.volSpike || 0);
+    });
+
+    const terhitung = analyzed.filter(x => x.hasData).length;
+    status.textContent = `3/3 Selesai! ${terhitung} dari ${analyzed.length} koin IDR berhasil dianalisa (${isAccumMode ? "Mode Akumulasi " + rawTf.toUpperCase() : rawTf.toUpperCase()}).`;
 
     analyzed.forEach(item => {
       let tier = "normal";
-      let label = `PANTAU (${item.score}/6)`;
-      if (item.isAccumMode) {
-        if (item.score >= 4) { tier = "akumulasi"; label = `🕵️ AKUMULASI KUAT (${item.score}/6)`; }
-        else if (item.score >= 2) { tier = "watch"; label = `👀 MULAI KUMPUL (${item.score}/6)`; }
-      } else {
-        if (item.score >= 4) { tier = "sniper"; label = `SNIPER (${item.score}/6)`; }
-        else if (item.score >= 2) { tier = "watch"; label = `SIAP (${item.score}/6)`; }
+      let label = item.hasData ? `PANTAU (${item.score}/6)` : "CEK GRAFIK TV";
+      if (item.hasData) {
+        if (item.isAccumMode) {
+          if (item.score >= 4) { tier = "akumulasi"; label = `🕵️ AKUMULASI KUAT (${item.score}/6)`; }
+          else if (item.score >= 2) { tier = "watch"; label = `👀 MULAI KUMPUL (${item.score}/6)`; }
+        } else {
+          if (item.score >= 4) { tier = "sniper"; label = `SNIPER (${item.score}/6)`; }
+          else if (item.score >= 2) { tier = "watch"; label = `SIAP (${item.score}/6)`; }
+        }
       }
 
-      const tagsHtml = item.tags.map(t => `<span class="tag ${item.isAccumMode ? 'bandar' : ''}">${t}</span>`).join("");
+      const tagsHtml = item.tags.map(t => {
+        const cls = t.startsWith("Data:") ? "src" : (item.isAccumMode ? "bandar" : "");
+        return `<span class="tag ${cls}">${t}</span>`;
+      }).join("");
+
       const chgColor = item.chgPct >= 0 ? "var(--green)" : "var(--red)";
       const chgSign = item.chgPct >= 0 ? "+" : "";
+      const chgDisplay = item.hasData ? `${chgSign}${item.chgPct.toFixed(2)}%` : "Lokal";
 
       const metricsHtml = item.isAccumMode
         ? `<span>Rasio Vol Beli<b>${item.buyVolRatio ? item.buyVolRatio.toFixed(2) + "x" : "-"}</b></span>
@@ -704,7 +782,7 @@ async function startScan() {
       card.innerHTML = `
         <div>
           <div class="row-top">
-            <div class="pair">${item.symbol}/IDR <span style="color:${chgColor};font-size:0.85rem;">${chgSign}${item.chgPct.toFixed(2)}%</span></div>
+            <div class="pair">${item.symbol}/IDR <span style="color:${chgColor};font-size:0.85rem;">${chgDisplay}</span></div>
             <div class="badge ${tier}">${label}</div>
           </div>
           <div class="price-line">Harga Indodax: <b>Rp${item.last.toLocaleString("id-ID")}</b> &bull; Est. Vol: <b>${formatIDR(item.volIdr)}</b></div>
