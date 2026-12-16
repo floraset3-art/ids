@@ -1,862 +1,290 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Indodax Smart Money Sniper V5.1 (Double-Audited)</title>
-  <style>
-    :root {
-      --bg: #0b1120;
-      --card: #162032;
-      --card-inner: #0f172a;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --green: #10b981;
-      --yellow: #f59e0b;
-      --red: #ef4444;
-      --cyan: #06b6d4;
-      --purple: #a855f7;
-    }
-    * {
-      box-sizing: border-box;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
-    body {
-      margin: 0;
-      padding: 16px;
-      background: var(--bg);
-      color: var(--text);
-      max-width: 960px;
-      margin-left: auto;
-      margin-right: auto;
-    }
-    .header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    h1 {
-      font-size: 1.25rem;
-      margin: 0;
-      color: var(--cyan);
-    }
-    .sub {
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
-    .pills {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-    .pill {
-      background: var(--card);
-      border: 1px solid #26354d;
-      padding: 5px 10px;
-      border-radius: 20px;
-      font-size: 0.74rem;
-      font-weight: 600;
-    }
-    .controls {
-      background: var(--card);
-      padding: 14px;
-      border-radius: 14px;
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-      gap: 10px;
-      margin-bottom: 14px;
-      border: 1px solid #26354d;
-    }
-    .control-group {
-      display: flex;
-      flex-direction: column;
-    }
-    label {
-      font-size: 0.72rem;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-    select, input {
-      background: var(--card-inner);
-      color: var(--text);
-      border: 1px solid #334155;
-      padding: 8px 10px;
-      border-radius: 8px;
-      font-size: 0.85rem;
-    }
-    .mode-note {
-      grid-column: 1 / -1;
-      font-size: 0.76rem;
-      color: #d8b4fe;
-      background: rgba(168, 85, 247, 0.12);
-      padding: 8px 10px;
-      border-radius: 8px;
-      border: 1px solid rgba(168, 85, 247, 0.3);
-    }
-    button {
-      grid-column: 1 / -1;
-      background: linear-gradient(90deg, #9333ea, #06b6d4);
-      color: #ffffff;
-      font-weight: 700;
-      border: none;
-      padding: 12px;
-      border-radius: 10px;
-      font-size: 0.95rem;
-      cursor: pointer;
-      margin-top: 2px;
-      letter-spacing: 0.3px;
-    }
-    button:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-    #status {
-      font-size: 0.82rem;
-      color: var(--yellow);
-      margin-bottom: 12px;
-      text-align: center;
-      font-weight: 500;
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 12px;
-    }
-    .card {
-      background: var(--card);
-      border-radius: 14px;
-      padding: 14px;
-      border: 1px solid #26354d;
-      border-left: 5px solid var(--muted);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-    .card.akumulasi {
-      border-left-color: var(--purple);
-      box-shadow: 0 4px 18px rgba(168, 85, 247, 0.16);
-    }
-    .card.sniper {
-      border-left-color: var(--green);
-      box-shadow: 0 4px 15px rgba(16, 185, 129, 0.12);
-    }
-    .card.watch {
-      border-left-color: var(--yellow);
-    }
-    .row-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 6px;
-    }
-    .pair {
-      font-weight: 800;
-      font-size: 1.05rem;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .badge {
-      font-size: 0.72rem;
-      font-weight: 700;
-      padding: 4px 9px;
-      border-radius: 8px;
-      background: #334155;
-      color: var(--text);
-    }
-    .badge.akumulasi {
-      background: rgba(168, 85, 247, 0.25);
-      color: #e9d5ff;
-    }
-    .badge.sniper {
-      background: rgba(16, 185, 129, 0.2);
-      color: var(--green);
-    }
-    .badge.watch {
-      background: rgba(245, 158, 11, 0.2);
-      color: var(--yellow);
-    }
-    .price-line {
-      font-size: 0.83rem;
-      color: var(--muted);
-      margin-bottom: 8px;
-    }
-    .price-line b {
-      color: var(--text);
-    }
-    .tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-      margin-bottom: 10px;
-    }
-    .tag {
-      font-size: 0.68rem;
-      padding: 3px 7px;
-      border-radius: 5px;
-      background: var(--card-inner);
-      color: var(--cyan);
-      border: 1px solid #1e3a5f;
-      font-weight: 600;
-    }
-    .tag.bandar {
-      color: #e9d5ff;
-      border-color: #6b21a8;
-      background: rgba(168, 85, 247, 0.15);
-    }
-    .tag.src {
-      color: #94a3b8;
-      border-color: #334155;
-      background: rgba(51, 65, 85, 0.25);
-    }
-    .metrics {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      font-size: 0.72rem;
-      color: var(--muted);
-      background: var(--card-inner);
-      padding: 9px;
-      border-radius: 10px;
-      margin-bottom: 10px;
-    }
-    .metrics span b {
-      color: var(--text);
-      display: block;
-      font-size: 0.82rem;
-      margin-top: 2px;
-    }
-    .actions {
-      display: flex;
-      gap: 8px;
-    }
-    .btn-link {
-      flex: 1;
-      text-align: center;
-      text-decoration: none;
-      font-size: 0.78rem;
-      padding: 8px;
-      border-radius: 8px;
-      background: #26354d;
-      color: var(--text);
-      font-weight: 600;
-    }
-    .btn-link:hover {
-      background: #334155;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Indodax Smart Money Sniper V4.4 Accuracy Fix</title>
+<style>
+:root{--bg:#0b1120;--card:#162032;--inner:#0f172a;--text:#f8fafc;--muted:#94a3b8;--green:#10b981;--yellow:#f59e0b;--red:#ef4444;--cyan:#06b6d4;--purple:#a855f7}
+*{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{margin:0;padding:16px;background:var(--bg);color:var(--text);max-width:960px;margin-inline:auto}
+.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px}
+h1{font-size:1.22rem;margin:0;color:var(--cyan)}.sub{font-size:.8rem;color:var(--muted)}
+.btc-pill{background:var(--card);border:1px solid #26354d;padding:6px 12px;border-radius:20px;font-size:.78rem;font-weight:600}
+.controls{background:var(--card);padding:14px;border-radius:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px;border:1px solid #26354d}
+.control-group{display:flex;flex-direction:column}label{font-size:.72rem;color:var(--muted);margin-bottom:4px}
+select,input{background:var(--inner);color:var(--text);border:1px solid #334155;padding:8px 10px;border-radius:8px;font-size:.85rem}
+.mode-note{grid-column:1/-1;font-size:.76rem;color:#d8b4fe;background:#a855f71f;padding:8px 10px;border-radius:8px;border:1px solid #a855f74d}
+button{grid-column:1/-1;background:linear-gradient(90deg,#9333ea,#06b6d4);color:white;font-weight:700;border:0;padding:12px;border-radius:10px;font-size:.95rem;cursor:pointer;margin-top:2px}
+button:disabled{opacity:.5;cursor:not-allowed}.checkline{display:flex;align-items:center;gap:7px;font-size:.78rem;color:var(--muted)}.checkline input{accent-color:#06b6d4}
+#status{font-size:.82rem;color:var(--yellow);margin-bottom:12px;text-align:center;font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.card{background:var(--card);border-radius:14px;padding:14px;border:1px solid #26354d;border-left:5px solid var(--muted);display:flex;flex-direction:column;justify-content:space-between;min-height:210px}
+.card.akumulasi{border-left-color:var(--purple);box-shadow:0 4px 18px #a855f729}.card.sniper{border-left-color:var(--green);box-shadow:0 4px 15px #10b9811f}.card.watch{border-left-color:var(--yellow)}
+.row-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.pair{font-weight:800;font-size:1.05rem}
+.badge{font-size:.7rem;font-weight:700;padding:4px 8px;border-radius:8px;background:#334155;white-space:nowrap}
+.badge.akumulasi{background:#a855f740;color:#e9d5ff}.badge.sniper{background:#10b98133;color:var(--green)}.badge.watch{background:#f59e0b33;color:var(--yellow)}
+.price-line{font-size:.81rem;color:var(--muted);margin-bottom:8px}.price-line b{color:var(--text)}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}.tag{font-size:.67rem;padding:3px 7px;border-radius:5px;background:var(--inner);color:var(--cyan);border:1px solid #1e3a5f;font-weight:600}
+.tag.bandar{color:#e9d5ff;border-color:#6b21a8;background:#a855f726}.tag.src{color:#94a3b8;border-color:#334155;background:#33415540}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:.7rem;color:var(--muted);background:var(--inner);padding:9px;border-radius:10px;margin-bottom:10px}
+.metrics span b{color:var(--text);display:block;font-size:.82rem;margin-top:2px}
+.actions{display:flex;gap:8px}.btn-link{flex:1;text-align:center;text-decoration:none;font-size:.76rem;padding:8px;border-radius:8px;background:#26354d;color:var(--text);font-weight:600}
+.smallnote{font-size:.7rem;color:var(--muted);margin-top:10px;line-height:1.4}
+</style>
 </head>
 <body>
-
-  <div class="header">
-    <div>
-      <h1>Indodax Smart Money Sniper V5.1</h1>
-      <div class="sub">Double-Audited &bull; Closed-Candle Accurate &bull; 100% Indodax IDR</div>
-    </div>
-    <div class="pills">
-      <div id="kursPill" class="pill">Kurs USDT/IDR: -</div>
-      <div id="btcStatus" class="pill">BTC 24H: -</div>
-    </div>
-  </div>
-
-  <div class="controls">
-    <div class="control-group">
-      <label>Mode &amp; Timeframe</label>
-      <select id="tf" onchange="onTfChange()">
-        <option value="accum_4h" selected>🕵️ Deteksi Akumulasi (4H)</option>
-        <option value="accum_1d">🕵️ Deteksi Akumulasi (1D)</option>
-        <option value="4h">🚀 Swing Breakout (4H)</option>
-        <option value="1h">⚡ Intraday (1H)</option>
-        <option value="15m">🔥 Scalping Cepat (15m)</option>
-        <option value="5m">🔥 Scalping Kilat (5m)</option>
-      </select>
-    </div>
-    <div class="control-group">
-      <label>Min. Volume 24H (Miliar Rp)</label>
-      <input type="number" id="minVol" value="0.2" step="0.1" min="0" />
-    </div>
-    <div class="control-group">
-      <label>Min. Kenaikan 24H (%)</label>
-      <input type="number" id="minChg" value="-3.5" step="0.5" />
-    </div>
-    <div class="control-group">
-      <label>Max. Kenaikan 24H (%)</label>
-      <input type="number" id="maxChg" value="8.0" step="1" />
-    </div>
-    <div id="modeTip" class="mode-note">
-      ✅ <b>V5.1 Double-Audited:</b> Menarik semua halaman koin aktif Indodax, menghitung rasio volume pada candle yang sudah tutup (anti-bias candle berjalan), serta akurasi 24H di semua timeframe.
-    </div>
-    <button id="scanBtn" onclick="startScan()">⚡ PINDAI TURBO V5.1 (AUDITED)</button>
-  </div>
-
-  <div id="status">Siap memindai pasar IDR Indodax dengan parameter terkalibrasi.</div>
-  <div id="results" class="grid"></div>
-
+<div class="header">
+ <div><h1>Indodax Smart Money Sniper V4.4</h1><div class="sub">Accuracy Fix • Indodax ticker + Binance / Gate.io / MEXC candle</div></div>
+ <div id="btcStatus" class="btc-pill">BTC 24H: menunggu scan</div>
+</div>
+<div class="controls">
+ <div class="control-group"><label>Mode &amp; Timeframe</label>
+  <select id="tf" onchange="onTfChange()">
+   <option value="accum_4h" selected>🕵️ Deteksi Akumulasi (4H)</option>
+   <option value="accum_1d">🕵️ Deteksi Akumulasi (1D)</option>
+   <option value="4h">🚀 Swing Breakout (4H)</option>
+   <option value="1h">⚡ Intraday (1H)</option>
+   <option value="15m">🔥 Scalping Cepat (15m)</option>
+   <option value="5m">🔥 Scalping Kilat (5m)</option>
+  </select>
+ </div>
+ <div class="control-group"><label>Min. Volume 24H (Miliar Rp)</label><input type="number" id="minVol" value="0.2" step="0.1" min="0"></div>
+ <div class="control-group"><label>Min. Kenaikan 24H (%)</label><input type="number" id="minChg" value="-3.5" step="0.5"></div>
+ <div class="control-group"><label>Max. Kenaikan 24H (%)</label><input type="number" id="maxChg" value="8" step="1"></div>
+ <div class="mode-note" id="modeTip">🕵️ Mode akumulasi: menyaring ticker Indodax, lalu menilai candle multi-exchange.</div>
+ <label class="checkline"><input type="checkbox" id="autoRefresh" checked> Auto refresh 30 detik (setelah scan selesai)</label>
+ <div class="control-group"><label>Paralel analisis candle</label><select id="parallel"><option value="5" selected>5 koin</option><option value="8">8 koin</option><option value="10">10 koin</option></select></div>
+ <button id="scanBtn" onclick="startScan()">⚡ PINDAI TURBO V4.4</button>
+</div>
+<div id="status">Siap memindai ticker Indodax.</div>
+<div id="results" class="grid"></div>
+<div class="smallnote">Catatan: indikator candle dari Binance/Gate.io/MEXC adalah data pasar referensi, bukan harga eksekusi Indodax. Sinyal bukan jaminan profit. Confirmed memakai candle tertutup; data candle berjalan dikeluarkan dari perhitungan.</div>
 <script>
-function onTfChange() {
-  const val = document.getElementById("tf").value;
-  const minVolInput = document.getElementById("minVol");
-  const minChgInput = document.getElementById("minChg");
-  const maxChgInput = document.getElementById("maxChg");
-  const modeTip = document.getElementById("modeTip");
+const $ = id => document.getElementById(id);
+let scanning = false, refreshTimer = null, scanSequence = 0;
 
-  if (val.startsWith("accum_")) {
-    minVolInput.value = "0.2";
-    minChgInput.value = "-3.5";
-    maxChgInput.value = "8.0";
-    modeTip.innerHTML = "🕵️ <b>Mode Deteksi Akumulasi (CLV + Volume Serapan):</b> Mengukur posisi penutupan candle (CLV), tahanan sumbu bawah, dan kenaikan lantai harga (Higher Low).";
-  } else if (val === "5m" || val === "15m") {
-    minVolInput.value = "2";
-    minChgInput.value = "-2.0";
-    maxChgInput.value = "25";
-    modeTip.innerHTML = "🔥 <b>Mode Scalping Cepat:</b> EMA 9 &amp; 21 + Lonjakan Vol (Closed Candle) &ge; 1.5x. Min. Volume otomatis 2 Miliar Rp agar aman dari spread lebar.";
-  } else {
-    minVolInput.value = "0.5";
-    minChgInput.value = "-3.0";
-    maxChgInput.value = "30";
-    modeTip.innerHTML = "🚀 <b>Mode Swing Breakout:</b> EMA 21/50/100 ketat, Wilder ADX &ge; 20, dan RSI 50-66 untuk menangkap lanjutan tren naik.";
-  }
+function onTfChange(){
+ const v=$("tf").value;
+ if(v.startsWith("accum_")){$("minVol").value="0.2";$("minChg").value="-3.5";$("maxChg").value="8";$("modeTip").textContent="🕵️ Mode akumulasi: volume relatif, Higher Low, rejection bawah, konsolidasi dan posisi terhadap resistance.";}
+ else if(v==="5m"||v==="15m"){$("minVol").value="2";$("minChg").value="-2";$("maxChg").value="25";$("modeTip").textContent="🔥 Scalping: EMA 9/21, RSI, ADX dan lonjakan volume. Periksa spread Indodax sebelum entry.";}
+ else{$("minVol").value="0.5";$("minChg").value="-3";$("maxChg").value="30";$("modeTip").textContent="🚀 Swing: EMA 21/50/100, ADX, RSI, volume dan kekuatan relatif terhadap BTC.";}
 }
-
-function calcEMA(closes, period) {
-  if (!closes || closes.length < period) return null;
-  const k = 2 / (period + 1);
-  let ema = closes.slice(0, period).reduce((a, b) => a + b, 0) / period;
-  for (let i = period; i < closes.length; i++) {
-    ema = closes[i] * k + ema * (1 - k);
-  }
-  return ema;
+function num(x){const n=Number(x);return Number.isFinite(n)?n:null}
+function calcEMA(a,p){if(a.length<p)return null;const k=2/(p+1);let e=a.slice(0,p).reduce((s,v)=>s+v,0)/p;for(let i=p;i<a.length;i++)e=a[i]*k+e*(1-k);return e}
+function calcRSI(a,p=14){if(a.length<=p)return null;let g=0,l=0;for(let i=1;i<=p;i++){const d=a[i]-a[i-1];if(d>0)g+=d;else l-=d;}let ag=g/p,al=l/p;for(let i=p+1;i<a.length;i++){const d=a[i]-a[i-1];ag=(ag*(p-1)+Math.max(d,0))/p;al=(al*(p-1)+Math.max(-d,0))/p;}if(al===0)return ag===0?50:100;return 100-100/(1+ag/al)}
+// Wilder ADX: seed menggunakan period pertama TR/+DM/-DM dan period pertama DX.
+function calcADX(c,p=14){
+ if(c.length<2*p+1)return null;
+ const tr=[],pd=[],md=[];
+ for(let i=1;i<c.length;i++){
+  const x=c[i],z=c[i-1],up=x.h-z.h,down=z.l-x.l;
+  tr.push(Math.max(x.h-x.l,Math.abs(x.h-z.c),Math.abs(x.l-z.c)));
+  pd.push(up>down&&up>0?up:0);md.push(down>up&&down>0?down:0);
+ }
+ let st=tr.slice(0,p).reduce((a,b)=>a+b,0),sp=pd.slice(0,p).reduce((a,b)=>a+b,0),sm=md.slice(0,p).reduce((a,b)=>a+b,0);
+ const dx=[];
+ for(let i=p-1;i<tr.length;i++){
+  const dip=st?100*sp/st:0,dim=st?100*sm/st:0,sum=dip+dim;
+  dx.push({dx:sum?100*Math.abs(dip-dim)/sum:0,dip,dim});
+  const j=i+1;if(j<tr.length){st=st-st/p+tr[j];sp=sp-sp/p+pd[j];sm=sm-sm/p+md[j];}
+ }
+ if(dx.length<p)return null;
+ let adx=dx.slice(0,p).reduce((s,x)=>s+x.dx,0)/p;
+ for(let i=p;i<dx.length;i++)adx=((adx*(p-1))+dx[i].dx)/p;
+ const last=dx[dx.length-1];return {adx,bullDI:last.dip>last.dim,plusDI:last.dip,minusDI:last.dim};
 }
-
-function calcRSI(closes, period = 14) {
-  if (!closes || closes.length <= period) return null;
-  let gains = 0, losses = 0;
-  for (let i = 1; i <= period; i++) {
-    const diff = closes[i] - closes[i - 1];
-    if (diff >= 0) gains += diff; else losses -= diff;
-  }
-  let avgGain = gains / period;
-  let avgLoss = losses / period;
-  for (let i = period + 1; i < closes.length; i++) {
-    const diff = closes[i] - closes[i - 1];
-    const gain = diff > 0 ? diff : 0;
-    const loss = diff < 0 ? -diff : 0;
-    avgGain = (avgGain * (period - 1) + gain) / period;
-    avgLoss = (avgLoss * (period - 1) + loss) / period;
-  }
-  if (avgLoss === 0) return 100;
-  const rs = avgGain / avgLoss;
-  return 100 - (100 / (1 + rs));
+function intervalMs(tf){return ({ "5m":300000,"15m":900000,"1h":3600000,"4h":14400000,"1d":86400000})[tf]||3600000}
+function cleanCandles(raw,source,tf){
+ const out=raw.map(k=>{
+  let t,o,h,l,c,v;
+  if(source==="Binance"){t=Number(k[0]);o=+k[1];h=+k[2];l=+k[3];c=+k[4];v=+k[5];}
+  else if(source==="MEXC"){t=Number(k[0]);if(t<1e12)t*=1000;o=+k[1];h=+k[2];l=+k[3];c=+k[4];v=+k[5];}
+  else {t=Number(k[0])*1000;o=+k[5];h=+k[3];l=+k[4];c=+k[2];v=+k[1];}
+  return {t,o,h,l,c,v};
+ }).filter(x=>Number.isFinite(x.t)&&[x.o,x.h,x.l,x.c,x.v].every(Number.isFinite)&&x.o>0&&x.h>=Math.max(x.o,x.c)&&x.l<=Math.min(x.o,x.c)&&x.l>0&&x.v>=0);
+ out.sort((a,b)=>a.t-b.t);
+ const unique=[];for(const x of out){if(!unique.length||x.t!==unique[unique.length-1].t)unique.push(x);}
+ // Hanya candle yang sudah selesai; timestamp adalah waktu buka candle.
+ const now=Date.now(),ms=intervalMs(tf);
+ return unique.filter(x=>x.t+ms<=now+1000);
 }
-
-function calcADX(candles, period = 14) {
-  if (!candles || candles.length < period * 2 + 1) return null;
-  let trList = [], plusDM = [], minusDM = [];
-  for (let i = 1; i < candles.length; i++) {
-    const h = candles[i].h, l = candles[i].l;
-    const pc = candles[i - 1].c, ph = candles[i - 1].h, pl = candles[i - 1].l;
-    const tr = Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc));
-    const upMove = h - ph, downMove = pl - l;
-    trList.push(tr);
-    plusDM.push(upMove > downMove && upMove > 0 ? upMove : 0);
-    minusDM.push(downMove > upMove && downMove > 0 ? downMove : 0);
-  }
-
-  let smTR = trList.slice(0, period).reduce((a, b) => a + b, 0);
-  let smPlus = plusDM.slice(0, period).reduce((a, b) => a + b, 0);
-  let smMinus = minusDM.slice(0, period).reduce((a, b) => a + b, 0);
-
-  let dxList = [];
-  const firstDiPlus = smTR === 0 ? 0 : (smPlus / smTR) * 100;
-  const firstDiMinus = smTR === 0 ? 0 : (smMinus / smTR) * 100;
-  const firstDiSum = firstDiPlus + firstDiMinus;
-  dxList.push({
-    dx: firstDiSum === 0 ? 0 : (Math.abs(firstDiPlus - firstDiMinus) / firstDiSum) * 100,
-    diPlus: firstDiPlus,
-    diMinus: firstDiMinus
-  });
-
-  for (let i = period; i < trList.length; i++) {
-    smTR = smTR - (smTR / period) + trList[i];
-    smPlus = smPlus - (smPlus / period) + plusDM[i];
-    smMinus = smMinus - (smMinus / period) + minusDM[i];
-    const diPlus = smTR === 0 ? 0 : (smPlus / smTR) * 100;
-    const diMinus = smTR === 0 ? 0 : (smMinus / smTR) * 100;
-    const diSum = diPlus + diMinus;
-    const dx = diSum === 0 ? 0 : (Math.abs(diPlus - diMinus) / diSum) * 100;
-    dxList.push({ dx, diPlus, diMinus });
-  }
-
-  if (dxList.length < period) return null;
-  let adx = dxList.slice(0, period).reduce((a, b) => a + b.dx, 0) / period;
-  for (let i = period; i < dxList.length; i++) {
-    adx = ((adx * (period - 1)) + dxList[i].dx) / period;
-  }
-  const lastDI = dxList[dxList.length - 1];
-  return { adx, bullDI: lastDI.diPlus > lastDI.diMinus };
+function validateCandles(c,tf){
+ if(c.length<25)return "Candle valid kurang dari 25";
+ const ms=intervalMs(tf);
+ for(let i=1;i<c.length;i++){if(c[i].t<=c[i-1].t)return "Urutan timestamp tidak valid";if(c[i].t-c[i-1].t>ms*2.5)return "Ada jeda candle besar";}
+ return null;
 }
-
-function analyzeAccumulation(candles, outperformBTC) {
-  // Gunakan 14 candle yang sudah tutup (exclude candle live terakhir yg belum selesai agar CLV & wick akurat)
-  const closedSlice = candles.length >= 15 ? candles.slice(-15, -1) : candles.slice(-14);
-  if (closedSlice.length < 14) return null;
-
-  let buyPressureVol = 0;
-  let sellPressureVol = 0;
-  let lowerWickCount = 0;
-
-  for (const c of closedSlice) {
-    const range = c.h - c.l;
-    const clv = range > 0 ? ((c.c - c.l) - (c.h - c.c)) / range : 0;
-    const buyShare = (clv + 1) / 2;
-    buyPressureVol += c.v * buyShare;
-    sellPressureVol += c.v * (1 - buyShare);
-
-    const bodyBottom = Math.min(c.o, c.c);
-    const lowerWick = bodyBottom - c.l;
-    if (range > 0 && (lowerWick / range) >= 0.42) {
-      lowerWickCount++;
-    }
-  }
-
-  const buyVolRatio = sellPressureVol > 0 ? (buyPressureVol / sellPressureVol) : 2.0;
-
-  const firstHalfLows = Math.min(...closedSlice.slice(0, 7).map(c => c.l));
-  const secondHalfLows = Math.min(...closedSlice.slice(7).map(c => c.l));
-  const isHigherLow = secondHalfLows > firstHalfLows;
-
-  const highs = closedSlice.map(c => c.h);
-  const lows = closedSlice.map(c => c.l);
-  const maxH = Math.max(...highs);
-  const minL = Math.min(...lows);
-  const boxRangePct = minL > 0 ? ((maxH - minL) / minL) * 100 : 100;
-  // Harga live terakhir dibandingkan atap konsolidasi
-  const liveClose = candles[candles.length - 1].c;
-  const distToCeilingPct = maxH > 0 ? ((maxH - liveClose) / maxH) * 100 : 100;
-
-  let score = 0;
-  let tags = [];
-
-  if (buyVolRatio >= 1.25) {
-    score += 1;
-    tags.push(`Tekanan Beli ${buyVolRatio.toFixed(2)}x`);
-  }
-  if (isHigherLow) {
-    score += 1;
-    tags.push("Lantai Naik (HL)");
-  }
-  if (lowerWickCount >= 3) {
-    score += 1;
-    tags.push(`Tahanan Bawah (${lowerWickCount}x)`);
-  }
-  if (boxRangePct <= 14) {
-    score += 1;
-    tags.push(`Sideways Ketat (${boxRangePct.toFixed(1)}%)`);
-  }
-  if (distToCeilingPct <= 3.5 && distToCeilingPct >= -2.0) {
-    score += 1;
-    tags.push("Siap Jebol Atap");
-  }
-  if (outperformBTC) {
-    score += 1;
-    tags.push("Kalahkan BTC");
-  }
-
-  return { score, tags, buyVolRatio, boxRangePct, lowerWickCount };
+async function fetchJSON(url,timeout=4500){
+ const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),timeout);
+ try{const r=await fetch(url,{signal:ac.signal,cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);return await r.json();}
+ finally{clearTimeout(timer);}
 }
-
-function formatIDR(num) {
-  if (num >= 1e9) return "Rp" + (num / 1e9).toFixed(2) + " M";
-  if (num >= 1e6) return "Rp" + (num / 1e6).toFixed(1) + " Jt";
-  return "Rp" + Math.round(num).toLocaleString("id-ID");
+async function fetchWithProxy(url,timeout=3500){
+ try{return await fetchJSON(url,timeout)}catch(e){}
+ return await fetchJSON("https://api.allorigins.win/raw?url="+encodeURIComponent(url),timeout);
 }
-
-async function fetchFast(url, timeoutMs = 3500) {
-  const controller = new AbortController();
-  const id = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetch(url, { signal: controller.signal });
-    clearTimeout(id);
-    if (res.ok) return await res.json();
-  } catch (e) {
-    clearTimeout(id);
-  }
-  return null;
+function mexcInterval(tf){return {"5m":"5m","15m":"15m","1h":"60m","4h":"4h","1d":"1d"}[tf]}
+async function getCandles(symbol,tf,binanceSet){
+ const pair=symbol+"USDT",limit=(tf==="5m"||tf==="15m")?350:120;
+ if(binanceSet.has(symbol)){
+  try{
+   const raw=await fetchJSON(`https://data-api.binance.vision/api/v3/klines?symbol=${pair}&interval=${tf}&limit=${limit}`,4000);
+   const c=cleanCandles(raw,"Binance",tf);if(!validateCandles(c,tf))return {source:"Binance",candles:c};
+  }catch(e){}
+ }
+ const gatePair=symbol+"_USDT";
+ const urls=[
+  {source:"Gate.io",url:`https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair=${gatePair}&interval=${tf}&limit=${limit}`},
+  {source:"MEXC",url:`https://api.mexc.com/api/v3/klines?symbol=${pair}&interval=${mexcInterval(tf)}&limit=${limit}`}
+ ];
+ // Ambil sumber valid pertama; kegagalan satu sumber tidak menahan sumber lain.
+ const tasks=urls.map(async item=>{
+  const raw=await fetchWithProxy(item.url,5000);
+  if(!Array.isArray(raw))throw Error("Format candle tidak dikenal");
+  const c=cleanCandles(raw,item.source,tf),err=validateCandles(c,tf);
+  if(err)throw Error(err);
+  return {source:item.source,candles:c};
+ });
+ return Promise.any(tasks).catch(()=>null);
 }
-
-async function fetchProxyFast(url, timeoutMs = 3500) {
-  const direct = await fetchFast(url, 2200);
-  if (direct) return direct;
-  const proxyUrl = "https://api.allorigins.win/raw?url=" + encodeURIComponent(url);
-  return await fetchFast(proxyUrl, timeoutMs);
+function analyzeAccum(c){
+ const a=c.slice(-14);if(a.length<14)return null;
+ let green=0,red=0,wicks=0;
+ for(const x of a){if(x.c>=x.o)green+=x.v;else red+=x.v;const range=x.h-x.l;if(range>0&&(Math.min(x.o,x.c)-x.l)/range>=.42)wicks++;}
+ const ratio=red>0?green/red:(green>0?2:1);
+ const low1=Math.min(...a.slice(0,7).map(x=>x.l)),low2=Math.min(...a.slice(7).map(x=>x.l));
+ const hl=low2>low1;
+ const hi=Math.max(...a.map(x=>x.h)),lo=Math.min(...a.map(x=>x.l)),rangePct=lo?100*(hi-lo)/lo:100;
+ const dist=hi?100*(hi-a[a.length-1].c)/hi:100;
+ let score=0,tags=[];
+ if(ratio>=1.35){score+=2;tags.push(`Vol candle hijau/merah ${ratio.toFixed(1)}x`);}else if(ratio>=1.1){score++;tags.push(`Rasio volume ${ratio.toFixed(1)}x`);}
+ if(hl){score++;tags.push("Higher Low");}if(wicks>=3){score++;tags.push(`Rejection bawah ${wicks}x`);}
+ if(rangePct<=14){score++;tags.push(`Konsolidasi ${rangePct.toFixed(1)}%`);}
+ if(dist<=3.5){score++;tags.push("Dekat resistance");}
+ return {score,tags,ratio,rangePct,wicks};
 }
-
-async function getIndodaxTickers() {
-  // Tarik hingga 4 halaman paralel agar 100% seluruh pasangan koin Indodax (350+ pair) masuk tanpa ada yang terpotong
-  const urls = [
-    "https://api.coingecko.com/api/v3/exchanges/indodax/tickers?page=1",
-    "https://api.coingecko.com/api/v3/exchanges/indodax/tickers?page=2",
-    "https://api.coingecko.com/api/v3/exchanges/indodax/tickers?page=3",
-    "https://api.coingecko.com/api/v3/exchanges/indodax/tickers?page=4"
-  ];
-  const responses = await Promise.all(urls.map(u => fetchFast(u, 5500)));
-  let allTickers = [];
-  for (const data of responses) {
-    if (data && Array.isArray(data.tickers)) {
-      allTickers = allTickers.concat(data.tickers);
-    }
-  }
-  if (allTickers.length > 0) return allTickers;
-  throw new Error("Gagal memuat daftar pasar Indodax");
+function formatIDR(n){if(n>=1e9)return "Rp"+(n/1e9).toFixed(2)+" M";if(n>=1e6)return "Rp"+(n/1e6).toFixed(1)+" Jt";return "Rp"+Math.round(n).toLocaleString("id-ID")}
+function esc(s){return String(s).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}
+function calcChange24(c,tf){
+ const bars={"5m":288,"15m":96,"1h":24,"4h":6,"1d":1}[tf]||24;
+ if(c.length<=bars)return null;
+ const old=c[c.length-1-bars].c,last=c[c.length-1].c;
+ return old>0?(last-old)/old*100:null;
 }
-
-async function getMultiSourceCandles(symbol, rawTf, binanceSet) {
-  const pair = symbol + "USDT";
-  // Tarik 300 candle khusus 5m/15m agar perhitungan perubahan 24H (288 bar di 5m, 96 bar di 15m) selalu akurat!
-  const limitBars = (rawTf === "5m") ? 300 : 120;
-
-  if (binanceSet.has(symbol)) {
-    const bUrl = `https://data-api.binance.vision/api/v3/klines?symbol=${pair}&interval=${rawTf}&limit=${limitBars}`;
-    const raw = await fetchFast(bUrl, 3200);
-    if (Array.isArray(raw) && raw.length >= 30) {
-      return {
-        source: "Binance",
-        candles: raw.map(k => ({
-          o: parseFloat(k[1]), h: parseFloat(k[2]), l: parseFloat(k[3]), c: parseFloat(k[4]), v: parseFloat(k[5])
-        }))
-      };
-    }
-  }
-
-  const mexcMap = { "5m": "5m", "15m": "15m", "1h": "60m", "4h": "4h", "1d": "1d" };
-  const mInt = mexcMap[rawTf] || "4h";
-  const mUrl = `https://api.mexc.com/api/v3/klines?symbol=${pair}&interval=${mInt}&limit=${limitBars}`;
-
-  const gatePair = symbol + "_USDT";
-  const gUrl = `https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair=${gatePair}&interval=${rawTf}&limit=${limitBars}`;
-
-  const [mRaw, gRaw] = await Promise.all([
-    fetchProxyFast(mUrl, 3200),
-    fetchProxyFast(gUrl, 3200)
-  ]);
-
-  if (Array.isArray(gRaw) && gRaw.length >= 30) {
-    return {
-      source: "Gate.io",
-      candles: gRaw.map(k => ({
-        o: parseFloat(k[5]), h: parseFloat(k[3]), l: parseFloat(k[4]), c: parseFloat(k[2]), v: parseFloat(k[1])
-      }))
-    };
-  }
-
-  if (Array.isArray(mRaw) && mRaw.length >= 30) {
-    return {
-      source: "MEXC",
-      candles: mRaw.map(k => ({
-        o: parseFloat(k[1]), h: parseFloat(k[2]), l: parseFloat(k[3]), c: parseFloat(k[4]), v: parseFloat(k[5])
-      }))
-    };
-  }
-
-  return null;
+async function getIndodaxMarketData(){
+ const data=await fetchWithProxy("https://indodax.com/api/tickers",6000);
+ const root=data.tickers||data;
+ const rows=[];
+ for(const [key,t] of Object.entries(root)){
+  if(!key.endsWith("_idr")||!t)continue;
+  const symbol=key.slice(0,-4).toUpperCase();
+  const last=num(t.last),bid=num(t.buy),ask=num(t.sell);
+  // Indodax ticker umumnya menyediakan vol_idr; jangan mengarang konversi kurs.
+  let volume=num(t.vol_idr);
+  if(volume===null){const volBase=num(t.vol);if(volBase!==null&&last!==null)volume=volBase*last;}
+  if(!symbol||!last||last<=0||volume===null||volume<0)continue;
+  const spread=(bid&&ask&&bid>0)?(ask-bid)/((ask+bid)/2)*100:null;
+  rows.push({symbol,pair:key,last,volIdr:volume,bid,ask,spread});
+ }
+ if(!rows.length)throw Error("API ticker Indodax tidak mengembalikan pasar IDR yang valid");
+ return rows;
 }
-
-async function analyzeOneCoin(c, rawTf, isAccumMode, isScalp, btcChg, binanceSet) {
-  const fetched = await getMultiSourceCandles(c.symbol, rawTf, binanceSet);
-
-  if (fetched && fetched.candles && fetched.candles.length >= 30) {
-    const candles = fetched.candles;
-    const closes = candles.map(x => x.c);
-    const vols = candles.map(x => x.v);
-    const lastClose = closes[closes.length - 1];
-
-    let effectiveChg = c.chgPct;
-    if (!c.hasGlobalChg) {
-      const barsMap = { "5m": 288, "15m": 96, "1h": 24, "4h": 6, "1d": 1 };
-      const bars24h = barsMap[rawTf] || 6;
-      const refIdx = Math.max(0, candles.length - 1 - bars24h);
-      const refClose = closes[refIdx];
-      if (refClose > 0) effectiveChg = ((lastClose - refClose) / refClose) * 100;
-    }
-
-    const outperform = effectiveChg > btcChg + 1.0;
-
-    const ema9 = calcEMA(closes, 9);
-    const ema21 = calcEMA(closes, 21);
-    const ema50 = calcEMA(closes, 50);
-    const ema100 = calcEMA(closes, 100);
-    const rsi = calcRSI(closes, 14);
-    const adxObj = calcADX(candles, 14);
-
-    // Bandingkan volume candle CLOSED terakhir (index -2) vs rata-rata 20 candle closed sebelumnya (-22 s/d -2)
-    // agar tidak bias oleh candle baru yang baru terbuka beberapa detik/menit!
-    let volSpike = 1;
-    if (vols.length >= 22) {
-      const prev20Vols = vols.slice(-22, -2);
-      const avgVol = prev20Vols.reduce((a, b) => a + b, 0) / prev20Vols.length;
-      const lastClosedVol = vols[vols.length - 2];
-      const liveVol = vols[vols.length - 1];
-      // Ambil yang lebih tinggi antara candle closed terakhir atau candle live saat ini
-      const effectiveVol = Math.max(lastClosedVol, liveVol);
-      volSpike = avgVol > 0 ? (effectiveVol / avgVol) : 1;
-    }
-
-    if (isAccumMode) {
-      const acc = analyzeAccumulation(candles, outperform);
-      const score = acc ? acc.score : 0;
-      const tags = acc ? [...acc.tags] : [];
-
-      if (ema21 && lastClose > ema21) {
-        tags.push("Di Atas EMA21");
-      }
-      tags.push(`Data: ${fetched.source}`);
-
-      return {
-        ...c,
-        chgPct: effectiveChg,
-        isAccumMode: true,
-        hasData: true,
-        rsi,
-        buyVolRatio: acc ? acc.buyVolRatio : 1,
-        boxRangePct: acc ? acc.boxRangePct : 0,
-        score,
-        tags
-      };
-    } else {
-      let score = 0;
-      let tags = [];
-
-      if (isScalp) {
-        if (ema9 && ema21 && lastClose > ema9 && ema9 > ema21) { score++; tags.push("EMA 9/21 Naik"); }
-        if (ema50 && lastClose > ema50) { score++; tags.push("> EMA50"); }
-        if (adxObj && adxObj.adx >= 22 && adxObj.bullDI) { score++; tags.push(`ADX (${adxObj.adx.toFixed(0)})`); }
-        if (rsi && rsi >= 52 && rsi <= 68) { score++; tags.push("RSI Scalp"); }
-        if (volSpike >= 1.5) { score++; tags.push(`Vol ${volSpike.toFixed(1)}x`); }
-        if (outperform) { score++; tags.push("Kalahkan BTC"); }
-      } else {
-        if (ema21 && ema50 && lastClose > ema21 && ema21 > ema50) { score++; tags.push("EMA 21/50 Naik"); }
-        if (ema100 && lastClose > ema100) {
-          score++; tags.push("> EMA100");
-        } else if (!ema100 && ema50 && lastClose > ema50) {
-          score++; tags.push("> EMA50 (Koin Baru)");
-        }
-        if (adxObj && adxObj.adx >= 20 && adxObj.bullDI) { score++; tags.push(`ADX (${adxObj.adx.toFixed(0)})`); }
-        if (rsi && rsi >= 50 && rsi <= 66) { score++; tags.push("RSI Ideal"); }
-        if (volSpike >= 1.3) { score++; tags.push(`Vol ${volSpike.toFixed(1)}x`); }
-        if (outperform) { score++; tags.push("Kalahkan BTC"); }
-      }
-      tags.push(`Data: ${fetched.source}`);
-
-      return {
-        ...c,
-        chgPct: effectiveChg,
-        isAccumMode: false,
-        hasData: true,
-        rsi,
-        adx: adxObj ? adxObj.adx : null,
-        volSpike,
-        score,
-        tags
-      };
-    }
-  }
-
-  return {
-    ...c,
-    isAccumMode,
-    hasData: false,
-    rsi: null,
-    adx: null,
-    volSpike: null,
-    buyVolRatio: null,
-    boxRangePct: null,
-    score: 0,
-    tags: ["Khusus Lokal Indodax"]
-  };
+async function getBinance24h(){
+ const a=await fetchJSON("https://data-api.binance.vision/api/v3/ticker/24hr",6000);
+ const map={},set=new Set();let btc=null;
+ for(const x of a||[]){if(!x.symbol||!x.symbol.endsWith("USDT"))continue;const s=x.symbol.slice(0,-4);set.add(s);map[s]=num(x.priceChangePercent);if(s==="BTC")btc=map[s]||0;}
+ return {map,set,btc: Number.isFinite(btc)?btc:null};
 }
-
-async function startScan() {
-  const btn = document.getElementById("scanBtn");
-  const status = document.getElementById("status");
-  const resultsDiv = document.getElementById("results");
-  const btcPill = document.getElementById("btcStatus");
-  const kursPill = document.getElementById("kursPill");
-
-  const modeVal = document.getElementById("tf").value;
-  const isAccumMode = modeVal.startsWith("accum_");
-  const rawTf = isAccumMode ? modeVal.replace("accum_", "") : modeVal;
-  const isScalp = (rawTf === "5m" || rawTf === "15m");
-
-  const minVol = parseFloat(document.getElementById("minVol").value) * 1e9;
-  const minChg = parseFloat(document.getElementById("minChg").value);
-  const maxChg = parseFloat(document.getElementById("maxChg").value);
-
-  btn.disabled = true;
-  resultsDiv.innerHTML = "";
-  const t0 = performance.now();
-  status.textContent = "1/3 Mengambil seluruh pasar Indodax, kurs live USDT/IDR & peta global...";
-
-  try {
-    const [list, all24] = await Promise.all([
-      getIndodaxTickers(),
-      fetchFast("https://data-api.binance.vision/api/v3/ticker/24hr", 4500)
-    ]);
-
-    let liveUsdtIdr = 16500;
-    const usdtTicker = list.find(t => t.base && t.base.toUpperCase() === "USDT" && t.target === "IDR");
-    if (usdtTicker && parseFloat(usdtTicker.last) > 10000) {
-      liveUsdtIdr = parseFloat(usdtTicker.last);
-    }
-    kursPill.textContent = `Kurs USDT/IDR: Rp${Math.round(liveUsdtIdr).toLocaleString("id-ID")}`;
-
-    let btcChg = 0;
-    let global24hMap = {};
-    const binanceSet = new Set();
-
-    if (Array.isArray(all24)) {
-      all24.forEach(item => {
-        if (item.symbol.endsWith("USDT")) {
-          const sym = item.symbol.replace("USDT", "");
-          binanceSet.add(sym);
-          global24hMap[sym] = parseFloat(item.priceChangePercent);
-          if (sym === "BTC") btcChg = parseFloat(item.priceChangePercent) || 0;
-        }
-      });
-      const btcColor = btcChg >= 0 ? "#10b981" : "#ef4444";
-      btcPill.innerHTML = `BTC 24H: <span style="color:${btcColor}">${btcChg >= 0 ? "+" : ""}${btcChg.toFixed(2)}%</span>`;
-    }
-
-    let candidates = [];
-    const seen = new Set();
-
-    for (const t of list) {
-      if (t.target !== "IDR") continue;
-      const sym = t.base.toUpperCase();
-      if (sym === "USDT" || sym === "USDC" || seen.has(sym)) continue;
-      seen.add(sym);
-
-      const lastIdr = parseFloat(t.last) || 0;
-      const rawBaseVol = parseFloat(t.volume) || 0;
-      const usdVol = t.converted_volume && t.converted_volume.usd ? parseFloat(t.converted_volume.usd) : 0;
-      const volIdr = rawBaseVol > 0 ? (rawBaseVol * lastIdr) : (usdVol * liveUsdtIdr);
-
-      if (lastIdr <= 0 || volIdr < minVol) continue;
-
-      const hasGlobalChg = global24hMap[sym] !== undefined;
-      const chgPct = hasGlobalChg ? global24hMap[sym] : 0;
-
-      if (!hasGlobalChg || (chgPct >= minChg && chgPct <= maxChg)) {
-        candidates.push({
-          symbol: sym,
-          tvSymbol: sym + "IDR",
-          last: lastIdr,
-          volIdr,
-          chgPct,
-          hasGlobalChg
-        });
-      }
-    }
-
-    candidates.sort((a, b) => b.volIdr - a.volIdr);
-    candidates = candidates.slice(0, isAccumMode ? 35 : 25);
-
-    if (candidates.length === 0) {
-      status.textContent = "Tidak ada koin IDR yang lolos batas volume & kenaikan saat ini.";
-      btn.disabled = false;
-      return;
-    }
-
-    let analyzed = [];
-    const batchSize = 5;
-    for (let i = 0; i < candidates.length; i += batchSize) {
-      const batch = candidates.slice(i, i + batchSize);
-      const endIdx = Math.min(i + batchSize, candidates.length);
-      status.textContent = `2/3 Memindai & Kalibrasi (${endIdx}/${candidates.length} koin)...`;
-
-      const batchResults = await Promise.all(
-        batch.map(c => analyzeOneCoin(c, rawTf, isAccumMode, isScalp, btcChg, binanceSet))
-      );
-      analyzed = analyzed.concat(batchResults);
-    }
-
-    analyzed = analyzed.filter(item => {
-      if (!item.hasData) return true;
-      return item.chgPct >= minChg && item.chgPct <= maxChg;
-    });
-
-    analyzed.sort((a, b) => {
-      if (a.hasData !== b.hasData) return a.hasData ? -1 : 1;
-      return b.score - a.score || (b.buyVolRatio || b.volSpike || 0) - (a.buyVolRatio || a.volSpike || 0);
-    });
-
-    const elapsedSec = ((performance.now() - t0) / 1000).toFixed(1);
-    const terhitung = analyzed.filter(x => x.hasData).length;
-    status.textContent = `✅ Selesai dalam ${elapsedSec} detik! ${terhitung} koin teranalisa & lolos filter ketat.`;
-
-    if (analyzed.length === 0) {
-      status.textContent = `Selesai dalam ${elapsedSec} detik. Tidak ada koin yang lolos filter Min/Max % (${minChg}% s/d +${maxChg}%).`;
-    }
-
-    analyzed.forEach(item => {
-      let tier = "normal";
-      let label = item.hasData ? `PANTAU (${item.score}/6)` : "CEK GRAFIK TV";
-      if (item.hasData) {
-        if (item.isAccumMode) {
-          if (item.score >= 4) { tier = "akumulasi"; label = `🕵️ AKUMULASI KUAT (${item.score}/6)`; }
-          else if (item.score >= 2) { tier = "watch"; label = `👀 MULAI KUMPUL (${item.score}/6)`; }
-        } else {
-          if (item.score >= 4) { tier = "sniper"; label = `SNIPER (${item.score}/6)`; }
-          else if (item.score >= 2) { tier = "watch"; label = `SIAP (${item.score}/6)`; }
-        }
-      }
-
-      const tagsHtml = item.tags.map(t => {
-        const cls = t.startsWith("Data:") ? "src" : (item.isAccumMode ? "bandar" : "");
-        return `<span class="tag ${cls}">${t}</span>`;
-      }).join("");
-
-      const chgColor = item.chgPct >= 0 ? "var(--green)" : "var(--red)";
-      const chgSign = item.chgPct >= 0 ? "+" : "";
-      const chgDisplay = item.hasData ? `${chgSign}${item.chgPct.toFixed(2)}%` : "Lokal";
-
-      const metricsHtml = item.isAccumMode
-        ? `<span>Tekanan Beli<b>${item.buyVolRatio ? item.buyVolRatio.toFixed(2) + "x" : "-"}</b></span>
-           <span>Rentang Kotak<b>${item.boxRangePct ? item.boxRangePct.toFixed(1) + "%" : "-"}</b></span>
-           <span>RSI (14)<b>${item.rsi ? item.rsi.toFixed(1) : "-"}</b></span>`
-        : `<span>RSI (14)<b>${item.rsi ? item.rsi.toFixed(1) : "-"}</b></span>
-           <span>ADX (14)<b>${item.adx ? item.adx.toFixed(1) : "-"}</b></span>
-           <span>Lonjakan Vol<b>${item.volSpike ? item.volSpike.toFixed(1) + "x" : "-"}</b></span>`;
-
-      const card = document.createElement("div");
-      card.className = `card ${tier}`;
-      card.innerHTML = `
-        <div>
-          <div class="row-top">
-            <div class="pair">${item.symbol}/IDR <span style="color:${chgColor};font-size:0.85rem;">${chgDisplay}</span></div>
-            <div class="badge ${tier}">${label}</div>
-          </div>
-          <div class="price-line">Harga Indodax: <b>Rp${item.last.toLocaleString("id-ID")}</b> &bull; Vol 24H: <b>${formatIDR(item.volIdr)}</b></div>
-          <div class="tags">${tagsHtml}</div>
-        </div>
-        <div>
-          <div class="metrics">${metricsHtml}</div>
-          <div class="actions">
-            <a class="btn-link" href="https://id.tradingview.com/chart/?symbol=INDODAX:${item.tvSymbol}" target="_blank">Grafik TV</a>
-            <a class="btn-link" href="https://indodax.com/market/${item.tvSymbol}" target="_blank">Buka Indodax</a>
-          </div>
-        </div>
-      `;
-      resultsDiv.appendChild(card);
-    });
-
-  } catch (e) {
-    status.textContent = "Terjadi gangguan koneksi internet. Pastikan jaringan stabil lalu klik ulang.";
+async function analyzeCoin(coin,tf,isAccum,isScalp,btcChg,bMap,bSet){
+ const f=await getCandles(coin.symbol,tf,bSet);
+ if(!f)return {...coin,hasData:false,score:0,tags:["Data candle tidak tersedia/valid"]};
+ const c=f.candles,cl=c.map(x=>x.c),vol=c.map(x=>x.v),last=cl[cl.length-1];
+ const candleChg=calcChange24(c,tf);
+ // Binance ticker 24h hanya digunakan sebagai perubahan pasar referensi bila tersedia.
+ // Jika tidak tersedia, gunakan perubahan 24h dari candle sumber.
+ const chg=bMap[coin.symbol]!==undefined?bMap[coin.symbol]:candleChg;
+ const outperform=chg!==null&&btcChg!==null&&btcChg!==undefined&&chg>btcChg+1;
+ const e9=calcEMA(cl,9),e21=calcEMA(cl,21),e50=calcEMA(cl,50),e100=calcEMA(cl,100);
+ const rsi=calcRSI(cl),adx=calcADX(c),n=Math.min(20,vol.length-1);
+ const avg=n?vol.slice(-n-1,-1).reduce((s,x)=>s+x,0)/n:0,lastVol=vol[vol.length-1],spike=avg>0?lastVol/avg:null;
+ if(isAccum){
+  const a=analyzeAccum(c);let score=a?a.score:0,tags=a?[...a.tags]:[];
+  if(outperform){score++;tags.push("Mengungguli BTC");}
+  if(e21!==null&&last>e21)tags.push("Di atas EMA21");
+  tags.push("Candle tertutup",`Data: ${f.source}`);
+  return {...coin,chgPct:chg,hasData:true,source:f.source,rsi,score,tags,buyVolRatio:a?.ratio??null,boxRangePct:a?.rangePct??null,spread:coin.spread};
+ }
+ let score=0,tags=[];
+ if(isScalp){
+  if(e9!==null&&e21!==null&&last>e9&&e9>e21){score++;tags.push("EMA 9/21 bullish");}
+  if(e50!==null&&last>e50){score++;tags.push("> EMA50");}
+  if(adx&&adx.adx>=22&&adx.bullDI){score++;tags.push(`ADX ${adx.adx.toFixed(1)} bullish`);}
+  if(rsi!==null&&rsi>=52&&rsi<=68){score++;tags.push("RSI ideal");}
+  if(spike!==null&&spike>=1.5){score++;tags.push(`Volume ${spike.toFixed(1)}x`);}
+  if(outperform){score++;tags.push("Mengungguli BTC");}
+ }else{
+  if(e21!==null&&e50!==null&&last>e21&&e21>e50){score++;tags.push("EMA 21/50 bullish");}
+  if(e100!==null&&last>e100){score++;tags.push("> EMA100");}
+  if(adx&&adx.adx>=20&&adx.bullDI){score++;tags.push(`ADX ${adx.adx.toFixed(1)} bullish`);}
+  if(rsi!==null&&rsi>=50&&rsi<=66){score++;tags.push("RSI ideal");}
+  if(spike!==null&&spike>=1.3){score++;tags.push(`Volume ${spike.toFixed(1)}x`);}
+  if(outperform){score++;tags.push("Mengungguli BTC");}
+ }
+ tags.push("Candle tertutup",`Data: ${f.source}`);
+ return {...coin,chgPct:chg,hasData:true,source:f.source,rsi,adx:adx?.adx??null,volSpike:spike,score,tags};
+}
+function cardHTML(x,isAccum){
+ const maxScore=isAccum?7:6;
+ let tier="normal",label=`PANTAU (${x.score}/${maxScore})`;
+ if(x.hasData){if(isAccum){if(x.score>=5){tier="akumulasi";label=`AKUMULASI KUAT (${x.score}/${maxScore})`;}else if(x.score>=3){tier="watch";label=`MULAI KUMPUL (${x.score}/${maxScore})`;}}
+ else{if(x.score>=4){tier="sniper";label=`SNIPER (${x.score}/${maxScore})`;}else if(x.score>=2){tier="watch";label=`SIAP (${x.score}/${maxScore})`;}}}
+ const chg=x.chgPct===null||x.chgPct===undefined?"-":`${x.chgPct>=0?"+":""}${x.chgPct.toFixed(2)}%`;
+ const tags=(x.tags||[]).map(t=>`<span class="tag ${t.startsWith("Data:")?"src":isAccum?"bandar":""}">${esc(t)}</span>`).join("");
+ const metrics=isAccum?`<span>Rasio volume<b>${x.buyVolRatio===null?"-":x.buyVolRatio.toFixed(2)+"x"}</b></span><span>Rentang<b>${x.boxRangePct===null?"-":x.boxRangePct.toFixed(1)+"%"}</b></span><span>RSI<b>${x.rsi===null||x.rsi===undefined?"-":x.rsi.toFixed(1)}</b></span>`:
+ `<span>RSI<b>${x.rsi===null||x.rsi===undefined?"-":x.rsi.toFixed(1)}</b></span><span>ADX<b>${x.adx===null||x.adx===undefined?"-":x.adx.toFixed(1)}</b></span><span>Lonjakan vol<b>${x.volSpike===null||x.volSpike===undefined?"-":x.volSpike.toFixed(1)+"x"}</b></span>`;
+ const tv="https://id.tradingview.com/chart/?symbol=INDODAX%3A"+encodeURIComponent(x.symbol+"IDR");
+ const ix="https://indodax.com/market/"+encodeURIComponent(x.symbol+"_idr");
+ const color=x.chgPct>=0?"var(--green)":"var(--red)";
+ return `<div class="card ${tier}"><div><div class="row-top"><div class="pair">${esc(x.symbol)}/IDR <span style="color:${color};font-size:.82rem">${chg}</span></div><div class="badge ${tier}">${label}</div></div><div class="price-line">Harga Indodax: <b>Rp${Math.round(x.last).toLocaleString("id-ID")}</b> • Vol 24H: <b>${formatIDR(x.volIdr)}</b>${x.spread===null?"":` • Spread: <b>${x.spread.toFixed(2)}%</b>`}</div><div class="tags">${tags}</div></div><div><div class="metrics">${metrics}</div><div class="actions"><a class="btn-link" href="${tv}" target="_blank" rel="noopener">Grafik TV</a><a class="btn-link" href="${ix}" target="_blank" rel="noopener">Buka Indodax</a></div></div></div>`;
+}
+async function startScan(){
+ if(scanning)return;
+ scanning=true;clearTimeout(refreshTimer);const seq=++scanSequence,btn=$("scanBtn"),status=$("status"),results=$("results");
+ btn.disabled=true;results.innerHTML="";
+ const mode=$("tf").value,isAccum=mode.startsWith("accum_"),tf=isAccum?mode.slice(6):mode,isScalp=tf==="5m"||tf==="15m";
+ const minVol=Math.max(0,(num($("minVol").value)||0))*1e9,minChg=num($("minChg").value)??-Infinity,maxChg=num($("maxChg").value)??Infinity;
+ const t0=performance.now();
+ try{
+  status.textContent="1/3 Mengambil ticker pasar IDR Indodax dan data Binance...";
+  const [markets,global]=await Promise.all([getIndodaxMarketData(),getBinance24h().catch(()=>({map:{},set:new Set(),btc:null}))]);
+  $("btcStatus").innerHTML=`BTC 24H: <span style="color:${global.btc!==null&&global.btc>=0?"var(--green)":"var(--red)"}">${global.btc===null?"N/A":(global.btc>=0?"+":"")+global.btc.toFixed(2)+"%"}</span>`;
+  const filtered=markets.filter(x=>x.volIdr>=minVol);
+  const candidates=filtered.map(x=>({...x,chgPct:global.map[x.symbol]??null}))
+   .filter(x=>x.chgPct===null||x.chgPct>=minChg&&x.chgPct<=maxChg)
+   .sort((a,b)=>b.volIdr-a.volIdr).slice(0,isAccum?30:25);
+  if(!candidates.length){status.textContent="Tidak ada koin yang lolos filter volume dan perubahan.";return;}
+  const parallel=Number($("parallel").value)||5,done=[];
+  for(let i=0;i<candidates.length;i+=parallel){
+   if(seq!==scanSequence)return;
+   const batch=candidates.slice(i,i+parallel);
+   status.textContent=`2/3 Analisis candle ${Math.min(i+parallel,candidates.length)}/${candidates.length}...`;
+   const out=await Promise.all(batch.map(x=>analyzeCoin(x,tf,isAccum,isScalp,global.btc,global.map,global.set)));
+   done.push(...out);
+   if(i+parallel<candidates.length) await new Promise(resolve=>setTimeout(resolve,250));
   }
-
-  btn.disabled = false;
+  // Koin tanpa ticker Binance difilter setelah perubahan 24H dihitung dari candle sumber.
+  const kept=done.filter(x=>x.chgPct===null||x.chgPct>=minChg&&x.chgPct<=maxChg);
+  done.length=0;done.push(...kept);
+  done.sort((a,b)=>(b.hasData-a.hasData)||(b.score-a.score)||((b.volIdr||0)-(a.volIdr||0)));
+  results.innerHTML=done.map(x=>cardHTML(x,isAccum)).join("");
+  const valid=done.filter(x=>x.hasData).length,sec=((performance.now()-t0)/1000).toFixed(1);
+  status.textContent=`⚡ Selesai ${sec} detik • ${valid}/${done.length} koin dianalisis • ${markets.length} pasar IDR ditemukan.`;
+ }catch(e){status.textContent="Gagal mengambil data: "+(e.message||"periksa koneksi/API");}
+ finally{
+  scanning=false;btn.disabled=false;
+  if($("autoRefresh").checked)refreshTimer=setTimeout(startScan,30000);
+ }
 }
 </script>
 </body>
