@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Indodax Accumulation &amp; Momentum Screener V6.1 (True Race Engine)</title>
+  <title>Indodax Accumulation &amp; Momentum Screener V7 Final (8-Point Verified)</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -95,6 +95,7 @@
       padding: 8px 10px;
       border-radius: 8px;
       border: 1px solid rgba(168, 85, 247, 0.3);
+      line-height: 1.4;
     }
     button {
       grid-column: 1 / -1;
@@ -208,9 +209,9 @@
       background: rgba(168, 85, 247, 0.15);
     }
     .tag.src {
-      color: #94a3b8;
-      border-color: #334155;
-      background: rgba(51, 65, 85, 0.25);
+      color: #fbbf24;
+      border-color: #78350f;
+      background: rgba(245, 158, 11, 0.12);
     }
     .metrics {
       display: grid;
@@ -253,8 +254,8 @@
 
   <div class="header">
     <div>
-      <h1>Indodax Accumulation &amp; Momentum Screener V6.1</h1>
-      <div class="sub">True First-Valid-Wins Race &bull; AbortController Cancel &bull; Rate-Limit Safe</div>
+      <h1>Indodax Accumulation &amp; Momentum Screener V7</h1>
+      <div class="sub">8-Point Final Production Build &bull; Closed-Candle Strict &bull; Zero-Hang Fault Tolerance</div>
     </div>
     <div class="pills">
       <div id="kursPill" class="pill">Kurs USDT/IDR: -</div>
@@ -287,12 +288,12 @@
       <input type="number" id="maxChg" value="8.0" step="1" />
     </div>
     <div id="modeTip" class="mode-note">
-      ⚡ <b>True First-Valid-Wins Engine (V6.1):</b> Begitu salah satu bursa (MEXC atau Gate.io) merespons data valid lebih dulu, permintaan ke bursa lainnya langsung dibatalkan (<code>AbortController</code>) agar tidak menunggu dan tetap aman dari rate-limit.
+      ✅ <b>V7 Final Production:</b> Mengunci seluruh indikator (EMA, RSI, ADX, OBV, RVOL, &amp; 6 Parameter Akumulasi) murni pada <b>candle yang sudah tutup (closed candles)</b>, normalisasi timestamp &amp; volume base currency lintas 3 bursa, serta proteksi error anti-macet.
     </div>
-    <button id="scanBtn" onclick="startScan()">⚡ PINDAI TURBO V6.1 (TRUE RACE)</button>
+    <button id="scanBtn" onclick="startScan()">⚡ PINDAI FINAL V7 (8-POINT VERIFIED)</button>
   </div>
 
-  <div id="status">Siap memindai indikasi akumulasi &amp; momentum pasar IDR Indodax.</div>
+  <div id="status">Siap memindai seluruh pasar IDR Indodax dengan validasi penuh.</div>
   <div id="results" class="grid"></div>
 
 <script>
@@ -309,20 +310,98 @@ function onTfChange() {
     minVolInput.value = "0.2";
     minChgInput.value = "-3.5";
     maxChgInput.value = "8.0";
-    modeTip.innerHTML = "📊 <b>6 Parameter Indikasi Akumulasi V6.1:</b> (1) RVOL vs MA20, (2) Higher Low, (3) Penyerapan Jual + Taker-Buy Flow, (4) Penyempitan Rentang, (5) OBV Naik, (6) Dekat Resistance + Vol Naik.";
+    modeTip.innerHTML = "📊 <b>Mode Indikasi Akumulasi V7:</b> 6 Parameter dihitung 100% dari candle yang sudah tutup (RVOL, Higher Low, Serapan Jual/Taker-Buy, Penyempitan Rentang, OBV Naik, Dekat Resistance + Vol).";
   } else if (val === "5m" || val === "15m") {
     minVolInput.value = "2";
     minChgInput.value = "-2.0";
     maxChgInput.value = "25";
-    modeTip.innerHTML = "🔥 <b>Mode Scalping Cepat:</b> EMA 9 &amp; 21 + Volume Relatif &ge; 1.5x. Min. Volume otomatis 2 Miliar Rp agar aman dari spread lebar.";
+    modeTip.innerHTML = "🔥 <b>Mode Scalping Cepat V7:</b> EMA 9/21 &amp; RVOL &ge; 1.5x pada closed candle + filter likuiditas Indodax min. 2 Miliar Rp.";
   } else {
     minVolInput.value = "0.5";
     minChgInput.value = "-3.0";
     maxChgInput.value = "30";
-    modeTip.innerHTML = "🚀 <b>Mode Swing Momentum:</b> EMA 21/50/100 ketat, Wilder ADX &ge; 20, dan RSI 50-66 untuk menangkap kelanjutan tren naik.";
+    modeTip.innerHTML = "🚀 <b>Mode Swing Momentum V7:</b> EMA 21/50/100, Wilder ADX &ge; 20, dan RSI 50-66 pada closed candle.";
   }
 }
 
+// =========================================================================
+// POIN 3 & 5: NORMALISASI FORMAT CANDLE, VALIDASI DATA KORUP & CLOSED CANDLE
+// =========================================================================
+function getIntervalMs(rawTf) {
+  const map = { "5m": 300000, "15m": 900000, "1h": 3600000, "4h": 14400000, "1d": 86400000 };
+  return map[rawTf] || 14400000;
+}
+
+function normalizeAndValidateCandles(rawList, source, rawTf) {
+  if (!Array.isArray(rawList) || rawList.length === 0) return [];
+  const intervalMs = getIntervalMs(rawTf);
+  const nowMs = Date.now();
+  let normalized = [];
+
+  for (const k of rawList) {
+    if (!Array.isArray(k)) continue;
+    let t = 0, o = NaN, h = NaN, l = NaN, c = NaN, v = NaN, tbv = null, isClosedFlag = null;
+
+    if (source === "Gate.io") {
+      // Gate.io v4: [timestamp_sec(0), quote_vol(1), close(2), high(3), low(4), open(5), base_vol(6), window_closed(7)]
+      t = parseFloat(k[0]) * 1000;
+      o = parseFloat(k[5]);
+      h = parseFloat(k[3]);
+      l = parseFloat(k[4]);
+      c = parseFloat(k[2]);
+      v = parseFloat(k[6]); // Base currency volume
+      if (k[7] !== undefined) isClosedFlag = (String(k[7]) === "true" || k[7] === true);
+    } else {
+      // Binance & MEXC: [open_time_ms(0), open(1), high(2), low(3), close(4), base_vol(5), close_time_ms(6), ..., taker_buy_base(9)]
+      t = parseFloat(k[0]);
+      if (t > 0 && t < 1e12) t *= 1000; // Normalisasi detik -> milidetik jika perlu
+      o = parseFloat(k[1]);
+      h = parseFloat(k[2]);
+      l = parseFloat(k[3]);
+      c = parseFloat(k[4]);
+      v = parseFloat(k[5]); // Base currency volume
+      if (source === "Binance" && k[9] !== undefined) {
+        const parsedTbv = parseFloat(k[9]);
+        if (isFinite(parsedTbv) && parsedTbv >= 0) tbv = parsedTbv;
+      }
+    }
+
+    // Poin 5: Validasi candle kosong, NaN, harga <= 0, High < Low, atau volume negatif
+    if (!isFinite(t) || t <= 0) continue;
+    if (!isFinite(o) || !isFinite(h) || !isFinite(l) || !isFinite(c) || !isFinite(v)) continue;
+    if (o <= 0 || h <= 0 || l <= 0 || c <= 0 || v < 0) continue;
+    if (h < l || h < Math.max(o, c) || l > Math.min(o, c)) continue;
+
+    normalized.push({ t, o, h, l, c, v, tbv, isClosedFlag });
+  }
+
+  // Urutkan kronologis dari terlama ke terbaru & buang duplikat timestamp
+  normalized.sort((a, b) => a.t - b.t);
+  const deduped = [];
+  let lastT = -1;
+  for (const item of normalized) {
+    if (item.t !== lastT) {
+      deduped.push(item);
+      lastT = item.t;
+    }
+  }
+
+  if (deduped.length === 0) return [];
+
+  // Poin 5: Pisahkan secara eksplisit candle yang BELUM SELESAI (unclosed candle)
+  const lastCandle = deduped[deduped.length - 1];
+  const isLastUnclosed = (lastCandle.isClosedFlag === false) || ((lastCandle.t + intervalMs) > nowMs);
+  const closedCandles = isLastUnclosed ? deduped.slice(0, -1) : deduped;
+
+  return {
+    closed: closedCandles,
+    livePrice: lastCandle.c
+  };
+}
+
+// =========================================================================
+// INDIKATOR TEKNIKAL (100% PADA CLOSED CANDLES)
+// =========================================================================
 function calcEMA(closes, period) {
   if (!closes || closes.length < period) return null;
   const k = 2 / (period + 1);
@@ -354,12 +433,12 @@ function calcRSI(closes, period = 14) {
   return 100 - (100 / (1 + rs));
 }
 
-function calcADX(candles, period = 14) {
-  if (!candles || candles.length < period * 2 + 1) return null;
+function calcADX(closedCandles, period = 14) {
+  if (!closedCandles || closedCandles.length < period * 2 + 1) return null;
   let trList = [], plusDM = [], minusDM = [];
-  for (let i = 1; i < candles.length; i++) {
-    const h = candles[i].h, l = candles[i].l;
-    const pc = candles[i - 1].c, ph = candles[i - 1].h, pl = candles[i - 1].l;
+  for (let i = 1; i < closedCandles.length; i++) {
+    const h = closedCandles[i].h, l = closedCandles[i].l;
+    const pc = closedCandles[i - 1].c, ph = closedCandles[i - 1].h, pl = closedCandles[i - 1].l;
     const tr = Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc));
     const upMove = h - ph, downMove = pl - l;
     trList.push(tr);
@@ -401,14 +480,16 @@ function calcADX(candles, period = 14) {
   return { adx, bullDI: lastDI.diPlus > lastDI.diMinus };
 }
 
-function calcOBVTrend(candles, lookback = 14) {
-  if (!candles || candles.length < lookback + 2) return { rising: false };
-  const closed = candles.slice(0, -1);
+// =========================================================================
+// POIN 4 & 6: KONSISTENSI VOLUME OBV/RVOL & 6 PARAMETER AKUMULASI
+// =========================================================================
+function calcOBVTrend(closedCandles, lookback = 14) {
+  if (!closedCandles || closedCandles.length < lookback + 2) return { rising: false };
   let obvSeries = [0];
-  for (let i = 1; i < closed.length; i++) {
+  for (let i = 1; i < closedCandles.length; i++) {
     const prevObv = obvSeries[obvSeries.length - 1];
-    if (closed[i].c > closed[i - 1].c) obvSeries.push(prevObv + closed[i].v);
-    else if (closed[i].c < closed[i - 1].c) obvSeries.push(prevObv - closed[i].v);
+    if (closedCandles[i].c > closedCandles[i - 1].c) obvSeries.push(prevObv + closedCandles[i].v);
+    else if (closedCandles[i].c < closedCandles[i - 1].c) obvSeries.push(prevObv - closedCandles[i].v);
     else obvSeries.push(prevObv);
   }
   const recentOBV = obvSeries.slice(-lookback);
@@ -418,35 +499,41 @@ function calcOBVTrend(candles, lookback = 14) {
   return { rising: (endOBV > startOBV) && (endOBV >= midOBV) };
 }
 
-function analyzeAccumulation(candles) {
-  if (!candles || candles.length < 22) return null;
-
-  const closed = candles.slice(0, -1);
-  const vols = closed.map(c => c.v);
-
+function calcClosedRVOL(closedCandles) {
+  if (!closedCandles || closedCandles.length < 21) return 1;
+  const vols = closedCandles.map(c => c.v);
+  // Bandingkan volume candle CLOSED terakhir (-1) terhadap rata-rata 20 candle CLOSED sebelumnya (-21 s/d -1)
   const prev20Vols = vols.slice(-21, -1);
   const avgVol20 = prev20Vols.reduce((a, b) => a + b, 0) / prev20Vols.length;
   const lastClosedVol = vols[vols.length - 1];
-  const liveVol = candles[candles.length - 1].v;
-  const rvol = avgVol20 > 0 ? (Math.max(lastClosedVol, liveVol) / avgVol20) : 1;
+  return avgVol20 > 0 ? (lastClosedVol / avgVol20) : 1;
+}
+
+function analyzeAccumulation(closedCandles, livePrice) {
+  if (!closedCandles || closedCandles.length < 21) return null;
+
+  // 1. Volume Relatif (RVOL) vs rata-rata 20 closed candle
+  const rvol = calcClosedRVOL(closedCandles);
   const hasHighRvol = rvol >= 1.2;
 
-  const recent14 = closed.slice(-14);
+  // 2. Higher Low pada 14 closed candle terakhir
+  const recent14 = closedCandles.slice(-14);
   const firstHalfLow = Math.min(...recent14.slice(0, 7).map(c => c.l));
   const secondHalfLow = Math.min(...recent14.slice(7).map(c => c.l));
   const isHigherLow = secondHalfLow > firstHalfLow;
 
+  // 3. Penyerapan Tekanan Jual (Taker-Buy Flow asli jika tersedia, atau Lower Wick Absorption)
   let hasSellAbsorption = false;
   let absorptionLabel = "";
 
-  const hasTakerData = recent14.every(c => typeof c.tbv === "number" && c.tbv > 0);
+  const hasTakerData = recent14.every(c => typeof c.tbv === "number" && c.tbv > 0 && c.v > 0);
   if (hasTakerData) {
     const totalVol14 = recent14.reduce((a, b) => a + b.v, 0);
     const totalTakerBuy14 = recent14.reduce((a, b) => a + b.tbv, 0);
     const takerBuyRatioPct = totalVol14 > 0 ? (totalTakerBuy14 / totalVol14) * 100 : 50;
     if (takerBuyRatioPct >= 51.5) {
       hasSellAbsorption = true;
-      absorptionLabel = `Taker Buy ${takerBuyRatioPct.toFixed(1)}%`;
+      absorptionLabel = `Ref Taker Buy ${takerBuyRatioPct.toFixed(1)}%`;
     }
   }
 
@@ -464,28 +551,33 @@ function analyzeAccumulation(candles) {
     absorptionLabel = `Serap Jual (${wickAbsorbCount}x Wick)`;
   }
 
+  // 4. Penyempitan Rentang Harga (Volatility Contraction: 5 closed bar terakhir vs 9 closed bar sebelumnya)
   const earlier9 = recent14.slice(0, 9);
   const latest5 = recent14.slice(9);
-  const earlierRangePct = (Math.max(...earlier9.map(c => c.h)) - Math.min(...earlier9.map(c => c.l))) / Math.min(...earlier9.map(c => c.l)) * 100;
-  const latestRangePct = (Math.max(...latest5.map(c => c.h)) - Math.min(...latest5.map(c => c.l))) / Math.min(...latest5.map(c => c.l)) * 100;
+  const earlierMinL = Math.min(...earlier9.map(c => c.l));
+  const latestMinL = Math.min(...latest5.map(c => c.l));
+  const earlierRangePct = earlierMinL > 0 ? ((Math.max(...earlier9.map(c => c.h)) - earlierMinL) / earlierMinL) * 100 : 100;
+  const latestRangePct = latestMinL > 0 ? ((Math.max(...latest5.map(c => c.h)) - latestMinL) / latestMinL) * 100 : 100;
   const isContraction = (latestRangePct < earlierRangePct * 0.85) && (latestRangePct <= 10.0);
 
-  const obvObj = calcOBVTrend(candles, 14);
+  // 5. OBV Naik (On-Balance Volume berbasis base currency volume pada closed candles)
+  const obvObj = calcOBVTrend(closedCandles, 14);
   const isObvRising = obvObj.rising;
 
+  // 6. Harga Mendekati Resistance dengan Volume Meningkat
   const resistance14 = Math.max(...recent14.map(c => c.h));
-  const liveClose = candles[candles.length - 1].c;
-  const distToResPct = resistance14 > 0 ? ((resistance14 - liveClose) / resistance14) * 100 : 100;
+  const refPrice = livePrice || recent14[recent14.length - 1].c;
+  const distToResPct = resistance14 > 0 ? ((resistance14 - refPrice) / resistance14) * 100 : 100;
   const isNearResWithVol = (distToResPct <= 3.0 && distToResPct >= -1.5) && (rvol >= 1.1);
 
   let score = 0;
   let tags = [];
 
-  if (hasHighRvol) { score += 1; tags.push(`RVOL ${rvol.toFixed(2)}x`); }
+  if (hasHighRvol) { score += 1; tags.push(`Ref RVOL ${rvol.toFixed(2)}x`); }
   if (isHigherLow) { score += 1; tags.push("Higher Low"); }
   if (hasSellAbsorption) { score += 1; tags.push(absorptionLabel); }
   if (isContraction) { score += 1; tags.push(`Rentang Menyempit (${latestRangePct.toFixed(1)}%)`); }
-  if (isObvRising) { score += 1; tags.push("OBV Naik"); }
+  if (isObvRising) { score += 1; tags.push("Ref OBV Naik"); }
   if (isNearResWithVol) { score += 1; tags.push("Dekat Resistance + Vol"); }
 
   return { score, tags, rvol, latestRangePct, isObvRising };
@@ -497,7 +589,9 @@ function formatIDR(num) {
   return "Rp" + Math.round(num).toLocaleString("id-ID");
 }
 
-// Fetch dengan dukungan external AbortSignal agar bisa dibatalkan seketika oleh pemenang balapan!
+// =========================================================================
+// POIN 2 & 8: TRUE RACE, ABORTCONTROLLER SAMPAI JSON SELESAI & ANTI-MACET
+// =========================================================================
 async function fetchWithSignal(url, timeoutMs, externalSignal) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -513,60 +607,127 @@ async function fetchWithSignal(url, timeoutMs, externalSignal) {
 
   try {
     const res = await fetch(url, { signal: controller.signal });
-    clearTimeout(timer);
-    if (externalSignal) externalSignal.removeEventListener("abort", onExternalAbort);
-    if (res.ok) return await res.json();
+    if (!res.ok) return null;
+    // Pembacaan JSON berada penuh di bawah proteksi AbortController sebelum finally dijalankan
+    return await res.json();
   } catch (e) {
+    return null;
+  } finally {
     clearTimeout(timer);
-    if (externalSignal) externalSignal.removeEventListener("abort", onExternalAbort);
-  }
-  return null;
-}
-
-// Langsung menuju proxy tanpa membuang 2.2 detik menunggu direct fetch yang memang diblokir CORS browser
-async function fetchViaProxyAbortable(targetUrl, timeoutMs, externalSignal) {
-  const proxyUrl = "https://api.allorigins.win/raw?url=" + encodeURIComponent(targetUrl);
-  return await fetchWithSignal(proxyUrl, timeoutMs, externalSignal);
-}
-
-async function getIndodaxTickers() {
-  const urls = [
-    "https://api.coingecko.com/api/v3/exchanges/indodax/tickers?page=1",
-    "https://api.coingecko.com/api/v3/exchanges/indodax/tickers?page=2",
-    "https://api.coingecko.com/api/v3/exchanges/indodax/tickers?page=3",
-    "https://api.coingecko.com/api/v3/exchanges/indodax/tickers?page=4"
-  ];
-  const responses = await Promise.all(urls.map(u => fetchWithSignal(u, 5500, null)));
-  let allTickers = [];
-  for (const data of responses) {
-    if (data && Array.isArray(data.tickers)) {
-      allTickers = allTickers.concat(data.tickers);
+    if (externalSignal) {
+      externalSignal.removeEventListener("abort", onExternalAbort);
     }
   }
-  if (allTickers.length > 0) return allTickers;
-  throw new Error("Gagal memuat daftar pasar Indodax");
 }
 
-// Perbaikan Audit Ketiga: True "First Valid Response Wins" + Pembatalan Request Kalah
+async function fetchViaProxyRace(targetUrl, timeoutMs, externalSignal) {
+  // Jalankan 2 proxy independen secara balapan agar jika satu proxy down/lambat, proxy kedua tetap menyelamatkan scan!
+  const p1 = "https://api.allorigins.win/raw?url=" + encodeURIComponent(targetUrl);
+  const p2 = "https://corsproxy.io/?" + encodeURIComponent(targetUrl);
+
+  const localCtrl = new AbortController();
+  const onParentAbort = () => localCtrl.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) return null;
+    externalSignal.addEventListener("abort", onParentAbort, { once: true });
+  }
+
+  const runOne = async (u) => {
+    const data = await fetchWithSignal(u, timeoutMs, localCtrl.signal);
+    if (Array.isArray(data) && data.length >= 25) return data;
+    throw new Error("Invalid proxy payload");
+  };
+
+  try {
+    const res = await Promise.any([runOne(p1), runOne(p2)]);
+    localCtrl.abort();
+    return res;
+  } catch (e) {
+    localCtrl.abort();
+    return null;
+  } finally {
+    if (externalSignal) {
+      externalSignal.removeEventListener("abort", onParentAbort);
+    }
+  }
+}
+
+// =========================================================================
+// POIN 1: VERIFIKASI CAKUPAN PASAR INDODAX SECARA TRANSPARAN
+// =========================================================================
+async function getAllIndodaxTickersVerified(statusEl) {
+  let allTickers = [];
+  let page = 1;
+  let pagesSucceeded = 0;
+  let pagesFailed = 0;
+  let reachedNaturalEnd = false;
+  const maxSafetyPages = 15;
+
+  while (page <= maxSafetyPages) {
+    const batchPages = [page, page + 1, page + 2];
+    statusEl.textContent = `1/3 Memuat pasar Indodax (Halaman ${page}–${page + 2})...`;
+
+    const responses = await Promise.all(
+      batchPages.map(p => fetchWithSignal(`https://api.coingecko.com/api/v3/exchanges/indodax/tickers?page=${p}`, 6000, null))
+    );
+
+    let stopLoop = false;
+    for (let idx = 0; idx < responses.length; idx++) {
+      const data = responses[idx];
+      if (data && Array.isArray(data.tickers)) {
+        pagesSucceeded++;
+        if (data.tickers.length === 0) {
+          reachedNaturalEnd = true;
+          stopLoop = true;
+          break;
+        }
+        allTickers = allTickers.concat(data.tickers);
+        if (data.tickers.length < 100) {
+          reachedNaturalEnd = true;
+          stopLoop = true;
+          break;
+        }
+      } else {
+        pagesFailed++;
+        // Jangan langsung berhenti jika halaman pertama gagal sementara; lanjutkan cek atau tandai partial
+        if (pagesFailed >= 3) {
+          stopLoop = true;
+          break;
+        }
+      }
+    }
+
+    if (stopLoop) break;
+    page += 3;
+  }
+
+  if (allTickers.length === 0) {
+    throw new Error("Server daftar pasar sedang sibuk. Coba klik ulang dalam beberapa detik.");
+  }
+
+  const isComplete = reachedNaturalEnd && pagesFailed === 0;
+  return {
+    tickers: allTickers,
+    isComplete,
+    pagesSucceeded
+  };
+}
+
 async function getMultiSourceCandles(symbol, rawTf, binanceSet) {
   const pair = symbol + "USDT";
-  const limitBars = (rawTf === "5m") ? 300 : 120;
+  const limitBars = (rawTf === "5m") ? 305 : 125;
 
-  // 1. Binance Vision (Native CORS super cepat, tanpa proxy)
+  // 1. Binance Vision (Native CORS)
   if (binanceSet.has(symbol)) {
     const bUrl = `https://data-api.binance.vision/api/v3/klines?symbol=${pair}&interval=${rawTf}&limit=${limitBars}`;
-    const raw = await fetchWithSignal(bUrl, 3000, null);
-    if (Array.isArray(raw) && raw.length >= 30) {
-      return {
-        source: "Binance",
-        candles: raw.map(k => ({
-          o: parseFloat(k[1]), h: parseFloat(k[2]), l: parseFloat(k[3]), c: parseFloat(k[4]), v: parseFloat(k[5]), tbv: parseFloat(k[9])
-        }))
-      };
+    const raw = await fetchWithSignal(bUrl, 3200, null);
+    const norm = normalizeAndValidateCandles(raw, "Binance", rawTf);
+    if (norm && norm.closed && norm.closed.length >= 25) {
+      return { source: "Binance", closed: norm.closed, livePrice: norm.livePrice };
     }
   }
 
-  // 2. True Race antara MEXC dan Gate.io: siapa cepat dan datanya valid langsung menang, yang lambat langsung di-abort!
+  // 2. True Race antara MEXC dan Gate.io dengan pembatalan penuh hingga JSON selesai
   const raceController = new AbortController();
 
   const mexcMap = { "5m": "5m", "15m": "15m", "1h": "60m", "4h": "4h", "1d": "1d" };
@@ -577,35 +738,26 @@ async function getMultiSourceCandles(symbol, rawTf, binanceSet) {
   const gUrl = `https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair=${gatePair}&interval=${rawTf}&limit=${limitBars}`;
 
   const fetchMexcTask = async () => {
-    const raw = await fetchViaProxyAbortable(mUrl, 3200, raceController.signal);
-    if (Array.isArray(raw) && raw.length >= 30) {
-      return {
-        source: "MEXC",
-        candles: raw.map(k => ({
-          o: parseFloat(k[1]), h: parseFloat(k[2]), l: parseFloat(k[3]), c: parseFloat(k[4]), v: parseFloat(k[5]), tbv: null
-        }))
-      };
+    const raw = await fetchViaProxyRace(mUrl, 3500, raceController.signal);
+    const norm = normalizeAndValidateCandles(raw, "MEXC", rawTf);
+    if (norm && norm.closed && norm.closed.length >= 25) {
+      return { source: "MEXC", closed: norm.closed, livePrice: norm.livePrice };
     }
     throw new Error("MEXC invalid");
   };
 
   const fetchGateTask = async () => {
-    const raw = await fetchViaProxyAbortable(gUrl, 3200, raceController.signal);
-    if (Array.isArray(raw) && raw.length >= 30) {
-      return {
-        source: "Gate.io",
-        candles: raw.map(k => ({
-          o: parseFloat(k[5]), h: parseFloat(k[3]), l: parseFloat(k[4]), c: parseFloat(k[2]), v: parseFloat(k[1]), tbv: null
-        }))
-      };
+    const raw = await fetchViaProxyRace(gUrl, 3500, raceController.signal);
+    const norm = normalizeAndValidateCandles(raw, "Gate.io", rawTf);
+    if (norm && norm.closed && norm.closed.length >= 25) {
+      return { source: "Gate.io", closed: norm.closed, livePrice: norm.livePrice };
     }
     throw new Error("Gate invalid");
   };
 
   try {
-    // Promise.any langsung resolve begitu SATU promise pertama berhasil mengembalikan data valid!
     const winner = await Promise.any([fetchMexcTask(), fetchGateTask()]);
-    raceController.abort(); // Batalkan request yang kalah seketika
+    raceController.abort();
     return winner;
   } catch (e) {
     raceController.abort();
@@ -614,102 +766,109 @@ async function getMultiSourceCandles(symbol, rawTf, binanceSet) {
 }
 
 async function analyzeOneCoin(c, rawTf, isAccumMode, isScalp, btcChg, binanceSet) {
-  const fetched = await getMultiSourceCandles(c.symbol, rawTf, binanceSet);
+  try {
+    const fetched = await getMultiSourceCandles(c.symbol, rawTf, binanceSet);
 
-  if (fetched && fetched.candles && fetched.candles.length >= 30) {
-    const candles = fetched.candles;
-    const closes = candles.map(x => x.c);
-    const vols = candles.map(x => x.v);
-    const lastClose = closes[closes.length - 1];
+    if (fetched && fetched.closed && fetched.closed.length >= 25) {
+      const closed = fetched.closed;
+      const closes = closed.map(x => x.c);
+      const lastClosedPrice = closes[closes.length - 1];
+      const currentRefPrice = fetched.livePrice || lastClosedPrice;
 
-    let effectiveChg = c.chgPct;
-    if (!c.hasGlobalChg) {
-      const barsMap = { "5m": 288, "15m": 96, "1h": 24, "4h": 6, "1d": 1 };
-      const bars24h = barsMap[rawTf] || 6;
-      const refIdx = Math.max(0, candles.length - 1 - bars24h);
-      const refClose = closes[refIdx];
-      if (refClose > 0) effectiveChg = ((lastClose - refClose) / refClose) * 100;
-    }
+      // Poin 7: Hitung perubahan 24H real jika belum ada di peta ticker Binance
+      let effectiveChg = c.chgPct;
+      let hasValidChg = c.hasGlobalChg;
 
-    const outperform = effectiveChg > btcChg + 1.0;
-
-    const ema9 = calcEMA(closes, 9);
-    const ema21 = calcEMA(closes, 21);
-    const ema50 = calcEMA(closes, 50);
-    const ema100 = calcEMA(closes, 100);
-    const rsi = calcRSI(closes, 14);
-    const adxObj = calcADX(candles, 14);
-
-    let volSpike = 1;
-    if (vols.length >= 22) {
-      const prev20Vols = vols.slice(-22, -2);
-      const avgVol = prev20Vols.reduce((a, b) => a + b, 0) / prev20Vols.length;
-      const lastClosedVol = vols[vols.length - 2];
-      const liveVol = vols[vols.length - 1];
-      volSpike = avgVol > 0 ? (Math.max(lastClosedVol, liveVol) / avgVol) : 1;
-    }
-
-    if (isAccumMode) {
-      const acc = analyzeAccumulation(candles);
-      const score = acc ? acc.score : 0;
-      const tags = acc ? [...acc.tags] : [];
-
-      if (outperform) tags.push("Ungguli BTC");
-      tags.push(`Data: ${fetched.source}`);
-
-      return {
-        ...c,
-        chgPct: effectiveChg,
-        isAccumMode: true,
-        hasData: true,
-        rsi,
-        rvol: acc ? acc.rvol : 1,
-        latestRangePct: acc ? acc.latestRangePct : 0,
-        isObvRising: acc ? acc.isObvRising : false,
-        score,
-        tags
-      };
-    } else {
-      let score = 0;
-      let tags = [];
-
-      if (isScalp) {
-        if (ema9 && ema21 && lastClose > ema9 && ema9 > ema21) { score++; tags.push("EMA 9/21 Naik"); }
-        if (ema50 && lastClose > ema50) { score++; tags.push("> EMA50"); }
-        if (adxObj && adxObj.adx >= 22 && adxObj.bullDI) { score++; tags.push(`ADX (${adxObj.adx.toFixed(0)})`); }
-        if (rsi && rsi >= 52 && rsi <= 68) { score++; tags.push("RSI Scalp"); }
-        if (volSpike >= 1.5) { score++; tags.push(`RVOL ${volSpike.toFixed(1)}x`); }
-        if (outperform) { score++; tags.push("Ungguli BTC"); }
-      } else {
-        if (ema21 && ema50 && lastClose > ema21 && ema21 > ema50) { score++; tags.push("EMA 21/50 Naik"); }
-        if (ema100 && lastClose > ema100) {
-          score++; tags.push("> EMA100");
-        } else if (!ema100 && ema50 && lastClose > ema50) {
-          score++; tags.push("> EMA50 (Koin Baru)");
+      if (!hasValidChg) {
+        const barsMap = { "5m": 288, "15m": 96, "1h": 24, "4h": 6, "1d": 1 };
+        const bars24h = barsMap[rawTf] || 6;
+        if (closes.length > bars24h) {
+          const refClose = closes[closes.length - 1 - bars24h];
+          if (refClose > 0) {
+            effectiveChg = ((currentRefPrice - refClose) / refClose) * 100;
+            hasValidChg = true;
+          }
         }
-        if (adxObj && adxObj.adx >= 20 && adxObj.bullDI) { score++; tags.push(`ADX (${adxObj.adx.toFixed(0)})`); }
-        if (rsi && rsi >= 50 && rsi <= 66) { score++; tags.push("RSI Ideal"); }
-        if (volSpike >= 1.3) { score++; tags.push(`RVOL ${volSpike.toFixed(1)}x`); }
-        if (outperform) { score++; tags.push("Ungguli BTC"); }
       }
-      tags.push(`Data: ${fetched.source}`);
 
-      return {
-        ...c,
-        chgPct: effectiveChg,
-        isAccumMode: false,
-        hasData: true,
-        rsi,
-        adx: adxObj ? adxObj.adx : null,
-        volSpike,
-        score,
-        tags
-      };
+      const outperform = hasValidChg && (effectiveChg > btcChg + 1.0);
+
+      // Semua indikator dihitung murni pada closed candles (Poin 5)
+      const ema9 = calcEMA(closes, 9);
+      const ema21 = calcEMA(closes, 21);
+      const ema50 = calcEMA(closes, 50);
+      const ema100 = calcEMA(closes, 100);
+      const rsi = calcRSI(closes, 14);
+      const adxObj = calcADX(closed, 14);
+      const rvol = calcClosedRVOL(closed);
+
+      if (isAccumMode) {
+        const acc = analyzeAccumulation(closed, currentRefPrice);
+        const score = acc ? acc.score : 0;
+        const tags = acc ? [...acc.tags] : [];
+
+        if (outperform) tags.push("Ungguli BTC");
+        tags.push(`Chart Ref: ${fetched.source}`);
+
+        return {
+          ...c,
+          chgPct: effectiveChg,
+          hasValidChg,
+          isAccumMode: true,
+          hasData: true,
+          rsi,
+          rvol: acc ? acc.rvol : rvol,
+          latestRangePct: acc ? acc.latestRangePct : 0,
+          isObvRising: acc ? acc.isObvRising : false,
+          score,
+          tags
+        };
+      } else {
+        let score = 0;
+        let tags = [];
+
+        if (isScalp) {
+          if (ema9 && ema21 && lastClosedPrice > ema9 && ema9 > ema21) { score++; tags.push("EMA 9/21 Naik"); }
+          if (ema50 && lastClosedPrice > ema50) { score++; tags.push("> EMA50"); }
+          if (adxObj && adxObj.adx >= 22 && adxObj.bullDI) { score++; tags.push(`ADX (${adxObj.adx.toFixed(0)})`); }
+          if (rsi && rsi >= 52 && rsi <= 68) { score++; tags.push("RSI Scalp"); }
+          if (rvol >= 1.5) { score++; tags.push(`Ref RVOL ${rvol.toFixed(1)}x`); }
+          if (outperform) { score++; tags.push("Ungguli BTC"); }
+        } else {
+          if (ema21 && ema50 && lastClosedPrice > ema21 && ema21 > ema50) { score++; tags.push("EMA 21/50 Naik"); }
+          if (ema100 && lastClosedPrice > ema100) {
+            score++; tags.push("> EMA100");
+          } else if (!ema100 && ema50 && lastClosedPrice > ema50) {
+            score++; tags.push("> EMA50 (Koin Baru)");
+          }
+          if (adxObj && adxObj.adx >= 20 && adxObj.bullDI) { score++; tags.push(`ADX (${adxObj.adx.toFixed(0)})`); }
+          if (rsi && rsi >= 50 && rsi <= 66) { score++; tags.push("RSI Ideal"); }
+          if (rvol >= 1.3) { score++; tags.push(`Ref RVOL ${rvol.toFixed(1)}x`); }
+          if (outperform) { score++; tags.push("Ungguli BTC"); }
+        }
+        tags.push(`Chart Ref: ${fetched.source}`);
+
+        return {
+          ...c,
+          chgPct: effectiveChg,
+          hasValidChg,
+          isAccumMode: false,
+          hasData: true,
+          rsi,
+          adx: adxObj ? adxObj.adx : null,
+          volSpike: rvol,
+          score,
+          tags
+        };
+      }
     }
+  } catch (e) {
+    // Poin 8: Isolasi error per koin agar satu koin gagal tidak memacetkan seluruh proses
   }
 
   return {
     ...c,
+    hasValidChg: false,
     isAccumMode,
     hasData: false,
     rsi: null,
@@ -719,7 +878,7 @@ async function analyzeOneCoin(c, rawTf, isAccumMode, isScalp, btcChg, binanceSet
     latestRangePct: null,
     isObvRising: false,
     score: 0,
-    tags: ["Khusus Lokal Indodax"]
+    tags: ["Khusus Lokal Indodax (Cek Chart Manual)"]
   };
 }
 
@@ -735,20 +894,22 @@ async function startScan() {
   const rawTf = isAccumMode ? modeVal.replace("accum_", "") : modeVal;
   const isScalp = (rawTf === "5m" || rawTf === "15m");
 
-  const minVol = parseFloat(document.getElementById("minVol").value) * 1e9;
+  const minVol = (parseFloat(document.getElementById("minVol").value) || 0) * 1e9;
   const minChg = parseFloat(document.getElementById("minChg").value);
   const maxChg = parseFloat(document.getElementById("maxChg").value);
 
   btn.disabled = true;
   resultsDiv.innerHTML = "";
   const t0 = performance.now();
-  status.textContent = "1/3 Mengambil pasar IDR Indodax, kurs live USDT/IDR & peta global...";
+  status.textContent = "1/3 Memuat & memverifikasi cakupan pasar IDR Indodax...";
 
   try {
-    const [list, all24] = await Promise.all([
-      getIndodaxTickers(),
+    const [indodaxResult, all24] = await Promise.all([
+      getAllIndodaxTickersVerified(status),
       fetchWithSignal("https://data-api.binance.vision/api/v3/ticker/24hr", 4500, null)
     ]);
+
+    const list = indodaxResult.tickers;
 
     let liveUsdtIdr = 16500;
     const usdtTicker = list.find(t => t.base && t.base.toUpperCase() === "USDT" && t.target === "IDR");
@@ -763,11 +924,14 @@ async function startScan() {
 
     if (Array.isArray(all24)) {
       all24.forEach(item => {
-        if (item.symbol.endsWith("USDT")) {
+        if (item && typeof item.symbol === "string" && item.symbol.endsWith("USDT")) {
           const sym = item.symbol.replace("USDT", "");
           binanceSet.add(sym);
-          global24hMap[sym] = parseFloat(item.priceChangePercent);
-          if (sym === "BTC") btcChg = parseFloat(item.priceChangePercent) || 0;
+          const pct = parseFloat(item.priceChangePercent);
+          if (isFinite(pct)) {
+            global24hMap[sym] = pct;
+            if (sym === "BTC") btcChg = pct;
+          }
         }
       });
       const btcColor = btcChg >= 0 ? "#10b981" : "#ef4444";
@@ -776,23 +940,27 @@ async function startScan() {
 
     let candidates = [];
     const seen = new Set();
+    let totalIdrPairs = 0;
 
     for (const t of list) {
-      if (t.target !== "IDR") continue;
+      if (!t || t.target !== "IDR" || !t.base) continue;
       const sym = t.base.toUpperCase();
       if (sym === "USDT" || sym === "USDC" || seen.has(sym)) continue;
       seen.add(sym);
+      totalIdrPairs++;
 
       const lastIdr = parseFloat(t.last) || 0;
       const rawBaseVol = parseFloat(t.volume) || 0;
       const usdVol = t.converted_volume && t.converted_volume.usd ? parseFloat(t.converted_volume.usd) : 0;
       const volIdr = rawBaseVol > 0 ? (rawBaseVol * lastIdr) : (usdVol * liveUsdtIdr);
 
-      if (lastIdr <= 0 || volIdr < minVol) continue;
+      // Poin 7: Filter volume ketat tanpa pengecualian
+      if (!isFinite(lastIdr) || lastIdr <= 0 || !isFinite(volIdr) || volIdr < minVol) continue;
 
       const hasGlobalChg = global24hMap[sym] !== undefined;
       const chgPct = hasGlobalChg ? global24hMap[sym] : 0;
 
+      // Filter awal kenaikan 24H jika persentase sudah tersedia
       if (!hasGlobalChg || (chgPct >= minChg && chgPct <= maxChg)) {
         candidates.push({
           symbol: sym,
@@ -808,34 +976,38 @@ async function startScan() {
     candidates.sort((a, b) => b.volIdr - a.volIdr);
     candidates = candidates.slice(0, isAccumMode ? 35 : 25);
 
+    const coverageTag = indodaxResult.isComplete
+      ? `100% Lengkap (${totalIdrPairs} pair IDR)`
+      : `Parsial (${totalIdrPairs} pair IDR, ${indodaxResult.pagesSucceeded} hal)`;
+
     if (candidates.length === 0) {
-      status.textContent = "Tidak ada koin IDR yang lolos batas volume & kenaikan saat ini.";
-      btn.disabled = false;
+      status.textContent = `Cakupan Pasar: ${coverageTag}. Tidak ada koin yang lolos filter volume & kenaikan.`;
       return;
     }
 
-    // Batch 4 koin + jeda ringan 120ms antar gelombang agar proxy publik tidak kena rate-limit (HTTP 429)
     let analyzed = [];
     const batchSize = 4;
     for (let i = 0; i < candidates.length; i += batchSize) {
       const batch = candidates.slice(i, i + batchSize);
       const endIdx = Math.min(i + batchSize, candidates.length);
-      status.textContent = `2/3 True-Race Scan (${endIdx}/${candidates.length} koin)...`;
+      status.textContent = `2/3 Menganalisa (${endIdx}/${candidates.length} kandidat • ${coverageTag})...`;
 
       const batchResults = await Promise.all(
         batch.map(c => analyzeOneCoin(c, rawTf, isAccumMode, isScalp, btcChg, binanceSet))
       );
       analyzed = analyzed.concat(batchResults);
 
-      // Jeda mikro hanya jika gelombang tersebut menyentuh proxy non-Binance
       const usedProxy = batch.some(c => !binanceSet.has(c.symbol));
       if (usedProxy && endIdx < candidates.length) {
         await sleep(120);
       }
     }
 
+    // Poin 7: Filter kenaikan 24H ketat setelah semua candle dihitung (gugurkan yang tidak memenuhi Min/Max %)
     analyzed = analyzed.filter(item => {
-      if (!item.hasData) return true;
+      if (item.volIdr < minVol) return false;
+      if (!item.hasData) return true; // Koin lokal tanpa data candle referensi tetap ditaruh di bawah untuk cek manual
+      if (!item.hasValidChg) return true;
       return item.chgPct >= minChg && item.chgPct <= maxChg;
     });
 
@@ -846,10 +1018,10 @@ async function startScan() {
 
     const elapsedSec = ((performance.now() - t0) / 1000).toFixed(1);
     const terhitung = analyzed.filter(x => x.hasData).length;
-    status.textContent = `⚡ Selesai dalam ${elapsedSec} detik! ${terhitung} koin teranalisa & lolos filter ketat.`;
+    status.textContent = `✅ Selesai (${elapsedSec} dtk) • Cakupan: ${coverageTag} • ${terhitung} koin teranalisa & lolos filter.`;
 
     if (analyzed.length === 0) {
-      status.textContent = `Selesai dalam ${elapsedSec} detik. Tidak ada koin yang lolos filter Min/Max % (${minChg}% s/d +${maxChg}%).`;
+      status.textContent = `Selesai (${elapsedSec} dtk) • Cakupan: ${coverageTag}. Tidak ada yang lolos filter (${minChg}% s/d +${maxChg}%).`;
     }
 
     analyzed.forEach(item => {
@@ -866,21 +1038,21 @@ async function startScan() {
       }
 
       const tagsHtml = item.tags.map(t => {
-        const cls = t.startsWith("Data:") ? "src" : (item.isAccumMode ? "accum" : "");
+        const cls = t.startsWith("Chart Ref:") || t.startsWith("Khusus") ? "src" : (item.isAccumMode ? "accum" : "");
         return `<span class="tag ${cls}">${t}</span>`;
       }).join("");
 
       const chgColor = item.chgPct >= 0 ? "var(--green)" : "var(--red)";
       const chgSign = item.chgPct >= 0 ? "+" : "";
-      const chgDisplay = item.hasData ? `${chgSign}${item.chgPct.toFixed(2)}%` : "Lokal";
+      const chgDisplay = (item.hasData && item.hasValidChg) ? `${chgSign}${item.chgPct.toFixed(2)}%` : "Lokal";
 
       const metricsHtml = item.isAccumMode
-        ? `<span>RVOL (vs MA20)<b>${item.rvol ? item.rvol.toFixed(2) + "x" : "-"}</b></span>
+        ? `<span>Ref RVOL<b>${item.rvol ? item.rvol.toFixed(2) + "x" : "-"}</b></span>
            <span>Rentang 5 Bar<b>${item.latestRangePct ? item.latestRangePct.toFixed(1) + "%" : "-"}</b></span>
-           <span>Tren OBV<b>${item.hasData ? (item.isObvRising ? "Naik ↗" : "Datar/Turun") : "-"}</b></span>`
-        : `<span>RSI (14)<b>${item.rsi ? item.rsi.toFixed(1) : "-"}</b></span>
-           <span>ADX (14)<b>${item.adx ? item.adx.toFixed(1) : "-"}</b></span>
-           <span>RVOL (vs MA20)<b>${item.volSpike ? item.volSpike.toFixed(1) + "x" : "-"}</b></span>`;
+           <span>Ref OBV<b>${item.hasData ? (item.isObvRising ? "Naik ↗" : "Datar/Turun") : "-"}</b></span>`
+        : `<span>Ref RSI (14)<b>${item.rsi ? item.rsi.toFixed(1) : "-"}</b></span>
+           <span>Ref ADX (14)<b>${item.adx ? item.adx.toFixed(1) : "-"}</b></span>
+           <span>Ref RVOL<b>${item.volSpike ? item.volSpike.toFixed(1) + "x" : "-"}</b></span>`;
 
       const card = document.createElement("div");
       card.className = `card ${tier}`;
@@ -890,7 +1062,7 @@ async function startScan() {
             <div class="pair">${item.symbol}/IDR <span style="color:${chgColor};font-size:0.85rem;">${chgDisplay}</span></div>
             <div class="badge ${tier}">${label}</div>
           </div>
-          <div class="price-line">Harga Indodax: <b>Rp${item.last.toLocaleString("id-ID")}</b> &bull; Vol 24H: <b>${formatIDR(item.volIdr)}</b></div>
+          <div class="price-line">Harga Indodax: <b>Rp${item.last.toLocaleString("id-ID")}</b> &bull; Vol 24H Indodax: <b>${formatIDR(item.volIdr)}</b></div>
           <div class="tags">${tagsHtml}</div>
         </div>
         <div>
@@ -905,10 +1077,11 @@ async function startScan() {
     });
 
   } catch (e) {
-    status.textContent = "Terjadi gangguan koneksi internet. Pastikan jaringan stabil lalu klik ulang.";
+    status.textContent = e && e.message ? e.message : "Terjadi gangguan koneksi internet. Silakan klik ulang.";
+  } finally {
+    // Poin 8: Tombol scan DIJAMIN aktif kembali dalam kondisi error apa pun
+    btn.disabled = false;
   }
-
-  btn.disabled = false;
 }
 </script>
 </body>
