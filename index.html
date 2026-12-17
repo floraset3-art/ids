@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Indodax Screener</title>
+  <title>Indodax Volume-First Accumulation Screener V8.3</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -318,22 +318,17 @@
     .btn-link:hover {
       background: #334155;
     }
-    .whale-item { background:var(--card-inner); border:1px solid #334155; border-radius:10px; padding:10px; margin-top:8px; }
-    .whale-item .row-top { margin-bottom:5px; }
-    .whale-detail { display:grid; grid-template-columns:repeat(auto-fit,minmax(115px,1fr)); gap:6px; font-size:.72rem; color:var(--muted); }
-    .whale-detail b { display:block; color:var(--text); margin-top:2px; }
-    .whale-note { font-size:.72rem; color:var(--muted); margin-top:6px; line-height:1.45; }
   </style>
 </head>
 <body>
 
   <div class="header">
     <div>
-      <h1>INDODAX SCREENER</h1>
-      <div class="sub">Market Intelligence &bull; Accumulation Detection &bull; Multi-Timeframe 15M / 1H / 4H / 1D</div>
+      <h1>Indodax Volume-First Accumulation Screener V8.3</h1>
+      <div class="sub">V8 Volume-First &bull; IDR Turnover + RVOL &bull; Multi-Timeframe 15M / 1H / 4H / 1D</div>
     </div>
     <div class="pills">
-      <div id="kursPill" class="pill">Kurs USDT/IDR: menunggu data live</div>
+      <div id="kursPill" class="pill">Kurs USDT/IDR: -</div>
       <div id="btcStatus" class="pill">BTC 24H: -</div>
     </div>
   </div>
@@ -342,8 +337,8 @@
     <div class="control-group">
       <label>Mode &amp; Timeframe</label>
       <select id="tf" onchange="onTfChange()">
-        <option value="v8" selected>🔥 EARLY ACCUMULATION (15M + 1H + 4H + 1D)</option>
-        <option value="accum_4h">📊 Indikasi Akumulasi (4H)</option>
+        <option value="v8" selected>🔥 V8 EARLY ACCUMULATION (15M + 1H + 4H + 1D)</option>
+        <option value="accum_4h">📊 V7.3 Indikasi Akumulasi (4H)</option>
         <option value="accum_1d">📊 Indikasi Akumulasi (1D)</option>
         <option value="4h">🚀 Swing Momentum (4H)</option>
         <option value="1h">⚡ Intraday (1H)</option>
@@ -356,7 +351,7 @@
       <input type="number" id="minVol" value="0.2" step="0.1" min="0" />
     </div>
     <div class="control-group" id="v8MinTurnGroup">
-      <label>Min. Turnover per Candle (Juta Rp)</label>
+      <label>V8 Min. Volume per Candle (Juta Rp)</label>
       <input type="number" id="v8MinTurn" value="10" step="5" min="0" />
     </div>
     <div class="control-group">
@@ -398,9 +393,9 @@
     </div>
 
     <div id="modeTip" class="mode-note">
-      ✅ <b>Mesin Analisis:</b> (1) Higher Low membandingkan <b>dua pivot swing low lokal yang terpisah</b>, (2) Label sumber volume transparan per koin (<b>Vol: Native Indodax</b> vs <b>Vol: Fallback CoinGecko</b>), (3) Validasi identitas pasangan &amp; status kualitas harga, (4) Dukungan <b>API Key CORSPROXY.io</b> &amp; <b>Paste JSON Summaries</b> manual.
+      ✅ <b>V7.3 Legacy Engine:</b> (1) Higher Low membandingkan <b>dua pivot swing low lokal yang terpisah</b>, (2) Label sumber volume transparan per koin (<b>Vol: Native Indodax</b> vs <b>Vol: Fallback CoinGecko</b>), (3) Validasi identitas pasangan &amp; status kualitas harga, (4) Dukungan <b>API Key CORSPROXY.io</b> &amp; <b>Paste JSON Summaries</b> manual.
     </div>
-    <button id="scanBtn" class="primary-btn" onclick="startScan()">🔥 PINDAI EARLY ACCUMULATION</button>
+    <button id="scanBtn" class="primary-btn" onclick="startScan()">🔥 PINDAI V8 VOLUME-FIRST</button>
   </div>
 
   <div id="scanTools" class="scan-tools">
@@ -411,14 +406,8 @@
     <button type="button" onclick="exportV8Csv()">Ekspor CSV</button>
   </div>
   <div class="progress-wrap"><div id="scanProgress" class="progress-bar"></div></div>
-  <div id="status">Siap memindai: RVOL turnover IDR ≥ 2x, 20 candle pembanding, candle tertutup, sumber exchange konsisten.</div>
-  <div class="sub" style="margin:0 0 10px;line-height:1.5">Catatan: candle berasal dari market global USDT (bukan turnover candle Indodax). RVOL dihitung dari turnover IDR per candle; bila quote turnover tidak tersedia, seluruh jendela 21 candle memakai estimasi volume × harga. Konfirmasi multi-timeframe dengan sumber exchange berbeda ditolak. Konversi hanya memakai kurs USDT/IDR live dari Indodax.</div>
-  <section class="card" id="whaleRadarPanel" style="margin:14px 0;border-left-color:var(--purple)">
-    <div class="row-top"><div class="pair">🐋 WHALE RADAR</div><div class="badge watch" id="whaleRadarState">MENUNGGU PEMINDAIAN</div></div>
-    <div class="sub" style="line-height:1.55">Analisis transaksi agregat dan snapshot orderbook Binance untuk kandidat hasil screener. Deteksi ini menunjukkan indikasi aktivitas besar, bukan identitas pemilik dana. Orderbook dapat berubah atau dipasang lalu dibatalkan.</div>
-    <div class="metrics" id="whaleRadarSummary"><span>Large Buy Flow<b>Belum dianalisis</b></span><span>Orderbook Pressure<b>Belum dianalisis</b></span><span>Sell Absorption<b>Belum dianalisis</b></span><span>Stealth Accumulation<b>Belum dianalisis</b></span></div>
-    <div id="whaleRadarResults" class="grid" style="margin-top:10px"></div>
-  </section>
+  <div id="status">V8 siap: RVOL turnover IDR ≥ 2x, 20 candle pembanding, candle tertutup, sumber exchange konsisten.</div>
+  <div class="sub" style="margin:0 0 10px;line-height:1.5">Catatan V8: candle berasal dari market global USDT (bukan turnover candle Indodax). RVOL dihitung dari turnover IDR per candle; bila quote turnover tidak tersedia, seluruh jendela 21 candle memakai estimasi volume × harga. Konfirmasi multi-TF dengan sumber exchange berbeda ditolak. Kurs fallback diberi peringatan.</div>
   <div id="results" class="grid"></div>
 
 <script>
@@ -472,25 +461,25 @@ function onTfChange() {
   const v8Group = document.getElementById("v8MinTurnGroup");
   const scanBtn = document.getElementById("scanBtn");
   if (v8Group) v8Group.style.display = val === "v8" ? "flex" : "none";
-  if (scanBtn) scanBtn.textContent = val === "v8" ? "🔥 PINDAI EARLY ACCUMULATION" : "⚡ MULAI PEMINDAIAN";
+  if (scanBtn) scanBtn.textContent = val === "v8" ? "🔥 PINDAI V8 VOLUME-FIRST" : "⚡ PINDAI V7.3";
   if (val === "v8") {
     minVolInput.value = "0.2"; minChgInput.value = "-3.5"; maxChgInput.value = "8.0";
-    modeTip.innerHTML = "🔥 <b>Early Accumulation:</b> nominal turnover per candle + RVOL ≥ 2x. Multi-TF 15M/1H/4H/1D, closed candles only. Lonjakan volume adalah pemicu, bukan jaminan akumulasi.";
+    modeTip.innerHTML = "🔥 <b>V8 Volume-First:</b> nominal turnover per candle + RVOL ≥ 2x. Multi-TF 15M/1H/4H/1D, closed candles only. Lonjakan volume adalah pemicu, bukan jaminan akumulasi.";
   } else if (val.startsWith("accum_")) {
     minVolInput.value = "0.2";
     minChgInput.value = "-3.5";
     maxChgInput.value = "8.0";
-    modeTip.innerHTML = "📊 <b>Mode Indikasi Akumulasi:</b> Menggunakan deteksi pivot swing low terpisah, RVOL, serapan tekanan jual, penyempitan rentang, OBV slope positif, dan kedekatan resistance.";
+    modeTip.innerHTML = "📊 <b>Mode Indikasi Akumulasi V7.3:</b> Menggunakan deteksi pivot swing low terpisah, RVOL, serapan tekanan jual, penyempitan rentang, OBV slope positif, dan kedekatan resistance.";
   } else if (val === "5m" || val === "15m") {
     minVolInput.value = "2";
     minChgInput.value = "-2.0";
     maxChgInput.value = "25";
-    modeTip.innerHTML = "🔥 <b>Mode Scalping Cepat:</b> EMA 9/21 &amp; RVOL &ge; 1.5x pada closed candle tervalidasi simbol &amp; intervalnya.";
+    modeTip.innerHTML = "🔥 <b>Mode Scalping Cepat V7.3:</b> EMA 9/21 &amp; RVOL &ge; 1.5x pada closed candle tervalidasi simbol &amp; intervalnya.";
   } else {
     minVolInput.value = "0.5";
     minChgInput.value = "-3.0";
     maxChgInput.value = "30";
-    modeTip.innerHTML = "🚀 <b>Mode Swing Momentum:</b> EMA 21/50/100, Wilder ADX &ge; 20, dan RSI 50-66 pada closed candle tervalidasi.";
+    modeTip.innerHTML = "🚀 <b>Mode Swing Momentum V7.3:</b> EMA 21/50/100, Wilder ADX &ge; 20, dan RSI 50-66 pada closed candle tervalidasi.";
   }
 }
 
@@ -885,32 +874,6 @@ async function fetchViaProxyRace(targetUrl, timeoutMs, externalSignal) {
   }
 }
 
-
-// Ambil kurs USDT/IDR secara terpisah agar tidak bergantung pada payload summaries.
-async function fetchLiveUsdtIdrRate() {
-  const urls = [
-    "https://indodax.com/api/ticker/usdt_idr",
-    "https://api.indodax.com/api/v2/ticker/price?symbol=USDTIDR"
-  ];
-  const candidates = [];
-  for (const target of urls) {
-    candidates.push(target);
-    candidates.push(buildCorsProxyUrl(target));
-    candidates.push("https://api.allorigins.win/raw?url=" + encodeURIComponent(target));
-  }
-  for (const url of candidates) {
-    const data = await fetchWithSignal(url, 5000, scanSignal());
-    if (!data) continue;
-    const raw = data?.ticker?.last ?? data?.price ??
-      (Array.isArray(data) ? data.find(x => String(x.symbol || "").toUpperCase() === "USDTIDR")?.price : null);
-    const rate = Number(raw);
-    if (Number.isFinite(rate) && rate > 1000 && rate < 1000000) {
-      return { rate, source: url.includes("api/v2") ? "Indodax API v2" : "Indodax ticker" };
-    }
-  }
-  return null;
-}
-
 async function fetchIndodaxNativeSummaries() {
   const mode = document.getElementById("marketSourceMode")?.value || "auto";
   const manualText = (document.getElementById("manualJsonInput")?.value || "").trim();
@@ -1076,7 +1039,7 @@ async function fetchBinanceUsdtSymbols() {
 
 function buildUnifiedMarketList(nativeRes, cgRes) {
   const map = new Map();
-  let usdtIdrRate = null;
+  let usdtIdrRate = 16500;
   let usdtIdrRateLive = false;
   let btcChg24 = null;
 
@@ -1129,7 +1092,7 @@ function buildUnifiedMarketList(nativeRes, cgRes) {
       const base = String(t.base).toUpperCase();
       if (!/^[A-Z0-9]{1,30}$/.test(base)) continue;
       const last = parseFloat(t.last);
-      const volIdr = parseFloat(t.converted_volume?.usd && Number.isFinite(usdtIdrRate) ? t.converted_volume.usd * usdtIdrRate : (t.volume * last)) || 0;
+      const volIdr = parseFloat(t.converted_volume?.usd ? t.converted_volume.usd * usdtIdrRate : (t.volume * last)) || 0;
 
       if (!map.has(base) && isFinite(last) && last > 0) {
         map.set(base, {
@@ -1414,161 +1377,24 @@ function renderV8Results(items, usdtIdrRate) {
     const tv=`https://www.tradingview.com/chart/?symbol=${tvExchange}:${item.symbol}USDT`;
     return `<div class="card ${cls}"><div><div class="row-top"><div class="pair">${item.symbol}/IDR</div><div class="badge ${cls}">${d.classification}</div></div>
     <div class="price-line">Harga Indodax: <b>${formatPriceIDR(item.lastIdr)}</b> · 24H: <b>${item.chg24===null?"N/A":item.chg24.toFixed(2)+"%"}</b></div>
-    <div class="tags"><span class="tag accum">SCORE ${d.score}/100</span><span class="tag ok">Ledakan: ${trigger}</span><span class="tag src">Candle: ${sources}</span>${parityTag}${est?'<span class="tag warn">Turnover IDR estimasi dari volume × harga</span>':'<span class="tag ok">Quote turnover tersedia</span>'}</div>
+    <div class="tags"><span class="tag accum">V8 SCORE ${d.score}/100</span><span class="tag ok">Ledakan: ${trigger}</span><span class="tag src">Candle: ${sources}</span>${parityTag}${est?'<span class="tag warn">Turnover IDR estimasi dari volume × harga</span>':'<span class="tag ok">Quote turnover tersedia</span>'}</div>
     </div><div class="metrics">${tfRows}<span>Vol 24H Indodax<b>${formatIDR(item.volIdr)}</b></span><span>RSI 14<b>${rsiText}</b></span><span>BTC 24H<b>${btcText(item.btcChg24)}</b></span></div>
     <div class="price-line">Respons harga: <b>${[...new Set(V8_TFS.filter(tf=>d.tfAnalysis[tf].valid).map(tf=>d.tfAnalysis[tf].response))].join(" / ")}</b> · Update candle: <b>${new Date(d.tfAnalysis[d.strongestTf].time).toLocaleString("id-ID")}</b></div>
     <div class="actions"><a class="btn-link" href="${ind}" target="_blank" rel="noopener">Buka Indodax ↗</a><a class="btn-link" href="${tv}" target="_blank" rel="noopener">Chart TV ↗</a></div></div>`;
   }).join("");
   if (!visibleItems.length) el.innerHTML='<div class="mode-note">Tidak ada hasil untuk kategori yang dipilih.</div>';
 }
-function applyV8ResultFilter(){ if (Number.isFinite(window.__v8UsdtIdr) && window.__v8UsdtIdr > 0) renderV8Results(v8LastResults, window.__v8UsdtIdr); }
+function applyV8ResultFilter(){ renderV8Results(v8LastResults, window.__v8UsdtIdr || 16500); }
 function exportV8Csv(){
   const rows=[["Symbol","Classification","Score","Price IDR","Parity %","RSI 15m","RSI 1h","15m RVOL","1h RVOL","4h RVOL","1d RVOL","15m Turnover IDR","1h Turnover IDR","4h Turnover IDR","1d Turnover IDR"]];
   for(const x of v8LastResults){const a=x.v8.tfAnalysis; rows.push([x.symbol,x.v8.classification,x.v8.score,x.lastIdr,x.priceParityPct,x.rsi15m,x.rsi1h,...V8_TFS.map(t=>a[t].valid?a[t].rvol:""),...V8_TFS.map(t=>a[t].valid?a[t].turnover:"")]);}
   const csv=rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
-  const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"}); const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url; a.download="indodax-screener-scan.csv"; a.click(); URL.revokeObjectURL(url);
+  const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"}); const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url; a.download="indodax-v8.4-scan.csv"; a.click(); URL.revokeObjectURL(url);
 }
-function stopScan(){ stopWhaleRadar(); if(window.__scanAbortController) window.__scanAbortController.abort(); }
+function stopScan(){ if(window.__scanAbortController) window.__scanAbortController.abort(); }
 function btcText(v){return v===null?"N/A":`${v>=0?"+":""}${v.toFixed(2)}%`;}
 
-// ===================== WHALE RADAR: BINANCE PUBLIC MARKET DATA =====================
-const WHALE_RADAR_LIMIT = 10;
-const WHALE_WINDOWS = [{key:"5m",ms:5*60*1000},{key:"15m",ms:15*60*1000},{key:"1h",ms:60*60*1000}];
-let whaleRadarRefreshTimer = null;
-let whaleRadarBusy = false;
-function stopWhaleRadar() {
-  if (whaleRadarRefreshTimer) { clearInterval(whaleRadarRefreshTimer); whaleRadarRefreshTimer=null; }
-  whaleRadarBusy=false;
-}
-function whaleFmt(value) {
-  if (!Number.isFinite(value)) return "N/A";
-  if (value >= 1e9) return (value/1e9).toFixed(2)+"B USDT";
-  if (value >= 1e6) return (value/1e6).toFixed(2)+"M USDT";
-  if (value >= 1e3) return (value/1e3).toFixed(1)+"K USDT";
-  return value.toFixed(2)+" USDT";
-}
-async function fetchIndodaxDepth(pair) {
-  const url=`https://indodax.com/api/depth/${pair}`;
-  let data=await fetchWithSignal(url,4000,scanSignal());
-  if(data&&Array.isArray(data.buy)&&Array.isArray(data.sell)) return data;
-  const urls=[buildCorsProxyUrl(url),"https://api.allorigins.win/raw?url="+encodeURIComponent(url)];
-  for(const proxy of urls){
-    data=await fetchWithSignal(proxy,4500,scanSignal());
-    if(data&&Array.isArray(data.buy)&&Array.isArray(data.sell)) return data;
-  }
-  return null;
-}
-async function fetchBinanceWhaleData(symbol, indodaxPairKey) {
-  const pair = String(symbol).toUpperCase().replace(/[^A-Z0-9]/g, "") + "USDT";
-  const now = Date.now();
-  const tradesUrl = `https://data-api.binance.vision/api/v3/aggTrades?symbol=${pair}&startTime=${now-60*60*1000}&limit=1000`;
-  const localPair = String(indodaxPairKey || (String(symbol).toLowerCase().replace(/[^a-z0-9]/g, "") + "_idr")).toLowerCase();
-  const [trades, depth1] = await Promise.all([
-    fetchWithSignal(tradesUrl, 5500, scanSignal()),
-    fetchIndodaxDepth(localPair)
-  ]);
-  if (!Array.isArray(trades) || !trades.length || !depth1 || !Array.isArray(depth1.buy) || !Array.isArray(depth1.sell)) return null;
-  await sleep(2200);
-  const depth2 = await fetchIndodaxDepth(localPair);
-  if (!depth2 || !Array.isArray(depth2.buy) || !Array.isArray(depth2.sell)) return null;
-  const validTrades = trades.filter(t => Number.isFinite(Number(t.p)) && Number.isFinite(Number(t.q)) && Number.isFinite(Number(t.T)));
-  const windows = {};
-  for (const w of WHALE_WINDOWS) {
-    const rows = validTrades.filter(t => Number(t.T) >= now-w.ms);
-    let buy=0, sell=0, buyCount=0, sellCount=0;
-    const notionals=[];
-    for (const t of rows) {
-      const notional=Number(t.p)*Number(t.q);
-      if (!(notional>0)) continue;
-      notionals.push(notional);
-      // Binance m=true means buyer was maker; therefore seller was the taker.
-      if (t.m === true) { sell+=notional; sellCount++; }
-      else { buy+=notional; buyCount++; }
-    }
-    const sorted=notionals.slice().sort((a,b)=>a-b);
-    const median=sorted.length?sorted[Math.floor(sorted.length/2)]:0;
-    const largeThreshold=Math.max(median*8, 5000);
-    const largeBuy=validTrades.filter(t=>Number(t.T)>=now-w.ms && t.m===false && Number(t.p)*Number(t.q)>=largeThreshold)
-      .reduce((sum,t)=>sum+Number(t.p)*Number(t.q),0);
-    const total=buy+sell;
-    windows[w.key]={buy,sell,buyCount,sellCount,total,buyRatio:total?buy/total:0.5,largeBuy,tradeCount:rows.length};
-  }
-  // Indodax orderbook levels are IDR-denominated; compare bid/ask notional in the same quote currency.
-  const depthValue = book => {
-    const sum = levels => levels.reduce((v,l)=>v+Number(l[0])*Number(l[1]),0);
-    return {bid:sum(book.buy),ask:sum(book.sell)};
-  };
-  const b1=depthValue(depth1), b2=depthValue(depth2);
-  const bidAskRatio=b2.ask>0?b2.bid/b2.ask:null;
-  const bidChangePct=b1.bid>0?((b2.bid-b1.bid)/b1.bid)*100:null;
-  const askChangePct=b1.ask>0?((b2.ask-b1.ask)/b1.ask)*100:null;
-  const w5=windows["5m"], w15=windows["15m"], w60=windows["1h"];
-  const recent5m=validTrades.filter(t=>Number(t.T)>=now-5*60*1000);
-  const priceFirst=Number(recent5m[0]?.p), priceLast=Number(recent5m[recent5m.length-1]?.p);
-  const priceChangePct=priceFirst>0?((priceLast-priceFirst)/priceFirst)*100:null;
-  const sellHeavy=w5.total>0 && w5.sell>w5.buy*1.25;
-  const stablePrice=priceChangePct!==null && Math.abs(priceChangePct)<0.35;
-  const absorption=sellHeavy && stablePrice;
-  const buyFlow=w5.largeBuy>0 && w5.buyRatio>=0.58;
-  const bidSupport=bidAskRatio!==null && bidAskRatio>=1.25;
-  const stealth=buyFlow && bidSupport && stablePrice && w15.buyRatio>=0.53;
-  let signal="NETRAL / DATA TERBATAS", tone="watch";
-  if (stealth) { signal="INDIKASI STEALTH ACCUMULATION"; tone="akumulasi"; }
-  else if (absorption) { signal="KANDIDAT SELL ABSORPTION"; tone="watch"; }
-  else if (buyFlow && bidSupport) { signal="LARGE BUY FLOW + BID SUPPORT"; tone="akumulasi"; }
-  else if (w5.buyRatio<0.42 && bidAskRatio!==null && bidAskRatio<0.8) { signal="DISTRIBUTION RISK"; tone="watch"; }
-  const coverageMinutes=validTrades.length>1?(Number(validTrades[validTrades.length-1].T)-Number(validTrades[0].T))/60000:0;
-  return {symbol,pair,windows,bidAskRatio,bidChangePct,askChangePct,absorption,stealth,signal,tone,priceChangePct,coverageMinutes,tradeCount:validTrades.length,largeBuy5m:w5.largeBuy};
-}
-function renderWhaleRadar(items, stateText) {
-  const state=document.getElementById("whaleRadarState"), summary=document.getElementById("whaleRadarSummary"), host=document.getElementById("whaleRadarResults");
-  if (state) state.textContent=stateText;
-  const valid=items.filter(Boolean);
-  if (summary) {
-    const large=valid.filter(x=>x.largeBuy5m>0).length;
-    const absorption=valid.filter(x=>x.absorption).length;
-    const stealth=valid.filter(x=>x.stealth).length;
-    const bid=valid.filter(x=>x.bidAskRatio!==null&&x.bidAskRatio>=1.25).length;
-    summary.innerHTML=`<span>Large Buy Flow<b>${large} / ${valid.length} kandidat</b></span><span>Bid Pressure<b>${bid} / ${valid.length} kandidat</b></span><span>Sell Absorption<b>${absorption} kandidat</b></span><span>Stealth Accumulation<b>${stealth} kandidat</b></span>`;
-  }
-  if (!host) return;
-  if (!valid.length) { host.innerHTML='<div class="mode-note">Belum ada data transaksi dan orderbook Binance yang valid untuk kandidat ini.</div>'; return; }
-  host.innerHTML=valid.sort((a,b)=>(Number(b.stealth)-Number(a.stealth))||(b.largeBuy5m-a.largeBuy5m)).map(x=>{
-    const w5=x.windows["5m"], w15=x.windows["15m"], w1=x.windows["1h"];
-    const cls=x.tone==="akumulasi"?"akumulasi":"watch";
-    return `<div class="card"><div class="row-top"><div class="pair">${x.symbol} · Binance / Indodax</div><div class="badge ${cls}">${x.signal}</div></div>
-      <div class="metrics"><span>Large Buy 5m<b>${whaleFmt(w5.largeBuy)}</b></span><span>Buy Ratio 5m<b>${(w5.buyRatio*100).toFixed(1)}%</b></span><span>Buy Ratio 15m<b>${(w15.buyRatio*100).toFixed(1)}%</b></span><span>Buy Ratio 1h<b>${(w1.buyRatio*100).toFixed(1)}%</b></span></div>
-      <div class="price-line">Bid/Ask depth: <b>${x.bidAskRatio===null?"N/A":x.bidAskRatio.toFixed(2)+"x"}</b> · Perubahan bid: <b>${x.bidChangePct===null?"N/A":x.bidChangePct.toFixed(1)+"%"}</b> · Harga trade: <b>${x.priceChangePct===null?"N/A":x.priceChangePct.toFixed(2)+"%"}</b></div>
-      <div class="sub">${x.tradeCount} transaksi agregat · cakupan data ${x.coverageMinutes.toFixed(1)} menit · dua snapshot orderbook Indodax berjarak sekitar 2,2 detik. Ambang large trade dinamis: minimal 8× median notional transaksi atau 5.000 USDT.</div></div>`;
-  }).join("");
-}
-async function runWhaleRadar(found) {
-  stopWhaleRadar();
-  const targets=found.slice(0,WHALE_RADAR_LIMIT);
-  if (!targets.length) { renderWhaleRadar([],"TIDAK ADA KANDIDAT"); return; }
-  const refresh=async()=>{
-    if(whaleRadarBusy) return;
-    whaleRadarBusy=true;
-    renderWhaleRadar([],"MEMPERBARUI DATA LIVE");
-    const results=[];
-    for(let i=0;i<targets.length;i+=5){
-      if(scanSignal()?.aborted) break;
-      const batch=targets.slice(i,i+5);
-      const fetched=await Promise.all(batch.map(x=>fetchBinanceWhaleData(x.symbol,x.pairKey)));
-      results.push(...fetched.filter(Boolean));
-      renderWhaleRadar(results,`MEMINDAI ${Math.min(i+batch.length,targets.length)}/${targets.length}`);
-    }
-    renderWhaleRadar(results,results.length?`LIVE · UPDATE ${new Date().toLocaleTimeString("id-ID")}`:"FEED TIDAK TERSEDIA");
-    whaleRadarBusy=false;
-  };
-  await refresh();
-  // Refresh rolling trades and local orderbook every 35 seconds while the page stays open.
-  whaleRadarRefreshTimer=setInterval(refresh,35000);
-}
-// =================== END WHALE RADAR ===================
-
 async function startScanV8() {
-  stopWhaleRadar();
   const btn=document.getElementById("scanBtn"), stopBtn=document.getElementById("stopBtn"), status=document.getElementById("status"), results=document.getElementById("results");
   const progress=document.getElementById("scanProgress");
   const minVolM=parseFloat(document.getElementById("minVol").value)||0, minVolIdr=minVolM*1e9;
@@ -1576,20 +1402,15 @@ async function startScanV8() {
   const minTurn=Math.max(0,parseFloat(document.getElementById("v8MinTurn").value)||0)*1e6;
   const delay=Math.max(100,parseInt(document.getElementById("scanDelay")?.value,10)||300);
   const maxCandidates=Math.min(200,Math.max(5,parseInt(document.getElementById("maxCandidates")?.value,10)||40));
-  stopWhaleRadar();
   window.__scanAbortController=new AbortController(); v8ScanRunning=true; btn.disabled=true; stopBtn.disabled=false; results.innerHTML=""; progress.style.width="0%";
   try {
     status.textContent="1/4 Mengambil ringkasan pasar Indodax & daftar simbol Binance...";
-    const [nativeRes,binanceSet,liveRateData]=await Promise.all([fetchIndodaxNativeSummaries(),fetchBinanceUsdtSymbols(),fetchLiveUsdtIdrRate()]);
+    const [nativeRes,binanceSet]=await Promise.all([fetchIndodaxNativeSummaries(),fetchBinanceUsdtSymbols()]);
     if(scanSignal()?.aborted) throw new Error("Scan dibatalkan pengguna.");
     let cgRes=null; if(!nativeRes) cgRes=await getAllIndodaxTickersVerified(status);
-    const marketData=buildUnifiedMarketList(nativeRes,cgRes);
-    const {markets,btcChg24}=marketData;
-    const usdtIdrRate=liveRateData?.rate ?? marketData.usdtIdrRate;
-    const usdtIdrRateLive=!!liveRateData || !!marketData.usdtIdrRateLive;
-    if (!usdtIdrRateLive || !Number.isFinite(usdtIdrRate) || usdtIdrRate <= 0) throw new Error("Kurs USDT/IDR live gagal diambil dari endpoint ticker Indodax. Coba ulangi atau periksa koneksi/proxy; pemindaian dihentikan agar turnover tidak memakai kurs perkiraan.");
-    window.__v8UsdtIdr=usdtIdrRate; window.__v8RateIsLive=true;
-    document.getElementById("kursPill").textContent=`Kurs USDT/IDR: ${usdtIdrRateLive ? "Rp"+Math.round(usdtIdrRate).toLocaleString("id-ID")+" (LIVE)" : "TIDAK TERSEDIA"}`;
+    const {markets,usdtIdrRate,usdtIdrRateLive,btcChg24}=buildUnifiedMarketList(nativeRes,cgRes);
+    window.__v8UsdtIdr=usdtIdrRate; window.__v8RateIsLive=!!usdtIdrRateLive;
+    document.getElementById("kursPill").textContent=`Kurs USDT/IDR: Rp${Math.round(usdtIdrRate).toLocaleString("id-ID")} ${usdtIdrRateLive?"(Indodax)":"(fallback 16.500)"}`;
     document.getElementById("btcStatus").textContent=`BTC 24H: ${btcText(btcChg24)}`;
     if(!markets.length) throw new Error("Daftar pasar Indodax gagal dimuat. Periksa koneksi, CORSPROXY, atau JSON manual.");
     const filteredCandidates=markets.filter(m=>!STABLE_COINS.has(m.symbol)&&!m.hasPriceAnomaly&&m.volIdr>=minVolIdr&&(m.chg24===null||((isNaN(minChg)||m.chg24>=minChg)&&(isNaN(maxChg)||m.chg24<=maxChg)))).sort((a,b)=>b.volIdr-a.volIdr);
@@ -1630,18 +1451,14 @@ async function startScanV8() {
     found.sort((a,b)=>b.v8.sortScore-a.v8.sortScore);
     const fallbackNote=cgRes?(cgRes.isComplete?"Daftar fallback CoinGecko selesai dimuat.":"PERINGATAN: daftar fallback CoinGecko tidak lengkap."):"Daftar pasar dari Indodax Summaries.";
     const gapCount=found.filter(x=>x.priceParityPct===null||x.priceParityPct>3.5).length;
-    status.textContent=`✅ Selesai: ${found.length} kandidat dari ${candidates.length} teratas (dari ${filteredCandidates.length} lolos filter awal); ${gapCount} ditandai PRICE GAP CHECK. 1D hanya konteks historis; pemicu volume dan skor multi-TF memakai 15M/1H/4H agar tidak mencampur candle harian kemarin dengan sinyal intraday sekarang. Selisih >3,5% diturunkan menjadi WATCH, bukan sinyal akumulasi. Kurs USDT/IDR live Indodax. ${fallbackNote} 2 worker paralel · jeda ${delay} ms · batas kandidat ${maxCandidates}.`;
+    status.textContent=`✅ V8.4 selesai: ${found.length} kandidat dari ${candidates.length} teratas (dari ${filteredCandidates.length} lolos filter awal); ${gapCount} ditandai PRICE GAP CHECK. 1D hanya konteks historis; pemicu volume dan skor multi-TF memakai 15M/1H/4H agar tidak mencampur candle harian kemarin dengan sinyal intraday sekarang. Selisih >3,5% diturunkan menjadi WATCH, bukan sinyal akumulasi. ${usdtIdrRateLive?"Kurs USDT/IDR Indodax.":"PERINGATAN: kurs fallback Rp16.500."} ${fallbackNote} 2 worker paralel · jeda ${delay} ms · batas kandidat ${maxCandidates}.`;
     renderV8Results(found,usdtIdrRate);
-    status.textContent += " Menyiapkan Whale Radar Binance untuk maksimal 10 kandidat teratas...";
-    await runWhaleRadar(found);
-    if (!scanSignal()?.aborted) status.textContent += " Whale Radar selesai; indikasi bukan konfirmasi identitas whale.";
-  } catch(e){ status.textContent=(scanSignal()?.aborted?"⏹️ Scan dihentikan. ":"❌ Error: ")+(e.message||"Gangguan koneksi."); }
+  } catch(e){ status.textContent=(scanSignal()?.aborted?"⏹️ Scan dihentikan. ":"❌ Error V8.3: ")+(e.message||"Gangguan koneksi."); }
   finally { v8ScanRunning=false; btn.disabled=false; stopBtn.disabled=true; window.__scanAbortController=null; }
 }
 // =================== END V8 VOLUME-FIRST ENGINE ===================
 
 async function startScan() {
-  stopWhaleRadar();
   if (document.getElementById("tf").value === "v8") return startScanV8();
   const btn = document.getElementById("scanBtn");
   const statusEl = document.getElementById("status");
@@ -1659,10 +1476,9 @@ async function startScan() {
   statusEl.textContent = "1/3 Mengambil data pasar Indodax & daftar simbol referensi...";
 
   try {
-    const [nativeRes, binanceSet, liveRateData] = await Promise.all([
+    const [nativeRes, binanceSet] = await Promise.all([
       fetchIndodaxNativeSummaries(),
-      fetchBinanceUsdtSymbols(),
-      fetchLiveUsdtIdrRate()
+      fetchBinanceUsdtSymbols()
     ]);
 
     let cgRes = null;
@@ -1670,12 +1486,9 @@ async function startScan() {
       cgRes = await getAllIndodaxTickersVerified(statusEl);
     }
 
-    const marketData = buildUnifiedMarketList(nativeRes, cgRes);
-    const { markets, btcChg24 } = marketData;
-    const usdtIdrRate = liveRateData?.rate ?? marketData.usdtIdrRate;
-    const usdtIdrRateLive = !!liveRateData || !!marketData.usdtIdrRateLive;
-    if (!usdtIdrRateLive || !Number.isFinite(usdtIdrRate) || usdtIdrRate <= 0) throw new Error("Kurs USDT/IDR live gagal diambil dari endpoint ticker Indodax. Coba ulangi atau periksa koneksi/proxy; pemindaian dihentikan agar konversi tidak memakai kurs perkiraan.");
-    document.getElementById("kursPill").textContent = `Kurs USDT/IDR: Rp${Math.round(usdtIdrRate).toLocaleString("id-ID")} (LIVE)`;
+    const { markets, usdtIdrRate, btcChg24 } = buildUnifiedMarketList(nativeRes, cgRes);
+
+    document.getElementById("kursPill").textContent = `Kurs USDT/IDR: Rp${Math.round(usdtIdrRate).toLocaleString("id-ID")}`;
     if (btcChg24 !== null) {
       const btcEl = document.getElementById("btcStatus");
       btcEl.textContent = `BTC 24H: ${btcChg24 >= 0 ? "+" : ""}${btcChg24.toFixed(2)}%`;
@@ -1730,7 +1543,6 @@ async function startScan() {
     verifiedMatches.sort((a, b) => b.sortScore - a.sortScore);
     statusEl.textContent = `✅ Selesai! Ditemukan ${verifiedMatches.length} koin terverifikasi dari ${candidates.length} kandidat (Total pasar: ${markets.length} koin).`;
     renderResults(verifiedMatches, usdtIdrRate);
-    await runWhaleRadar(verifiedMatches);
   } catch (err) {
     statusEl.textContent = "❌ Error: " + (err.message || "Terjadi gangguan koneksi.");
   } finally {
