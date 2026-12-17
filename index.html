@@ -885,6 +885,32 @@ async function fetchViaProxyRace(targetUrl, timeoutMs, externalSignal) {
   }
 }
 
+
+// Ambil kurs USDT/IDR secara terpisah agar tidak bergantung pada payload summaries.
+async function fetchLiveUsdtIdrRate() {
+  const urls = [
+    "https://indodax.com/api/ticker/usdt_idr",
+    "https://api.indodax.com/api/v2/ticker/price?symbol=USDTIDR"
+  ];
+  const candidates = [];
+  for (const target of urls) {
+    candidates.push(target);
+    candidates.push(buildCorsProxyUrl(target));
+    candidates.push("https://api.allorigins.win/raw?url=" + encodeURIComponent(target));
+  }
+  for (const url of candidates) {
+    const data = await fetchWithSignal(url, 5000, scanSignal());
+    if (!data) continue;
+    const raw = data?.ticker?.last ?? data?.price ??
+      (Array.isArray(data) ? data.find(x => String(x.symbol || "").toUpperCase() === "USDTIDR")?.price : null);
+    const rate = Number(raw);
+    if (Number.isFinite(rate) && rate > 1000 && rate < 1000000) {
+      return { rate, source: url.includes("api/v2") ? "Indodax API v2" : "Indodax ticker" };
+    }
+  }
+  return null;
+}
+
 async function fetchIndodaxNativeSummaries() {
   const mode = document.getElementById("marketSourceMode")?.value || "auto";
   const manualText = (document.getElementById("manualJsonInput")?.value || "").trim();
@@ -1554,11 +1580,14 @@ async function startScanV8() {
   window.__scanAbortController=new AbortController(); v8ScanRunning=true; btn.disabled=true; stopBtn.disabled=false; results.innerHTML=""; progress.style.width="0%";
   try {
     status.textContent="1/4 Mengambil ringkasan pasar Indodax & daftar simbol Binance...";
-    const [nativeRes,binanceSet]=await Promise.all([fetchIndodaxNativeSummaries(),fetchBinanceUsdtSymbols()]);
+    const [nativeRes,binanceSet,liveRateData]=await Promise.all([fetchIndodaxNativeSummaries(),fetchBinanceUsdtSymbols(),fetchLiveUsdtIdrRate()]);
     if(scanSignal()?.aborted) throw new Error("Scan dibatalkan pengguna.");
     let cgRes=null; if(!nativeRes) cgRes=await getAllIndodaxTickersVerified(status);
-    const {markets,usdtIdrRate,usdtIdrRateLive,btcChg24}=buildUnifiedMarketList(nativeRes,cgRes);
-    if (!usdtIdrRateLive || !Number.isFinite(usdtIdrRate) || usdtIdrRate <= 0) throw new Error("Kurs USDT/IDR live Indodax tidak tersedia. Pemindaian dihentikan agar nilai turnover tidak memakai kurs perkiraan.");
+    const marketData=buildUnifiedMarketList(nativeRes,cgRes);
+    const {markets,btcChg24}=marketData;
+    const usdtIdrRate=liveRateData?.rate ?? marketData.usdtIdrRate;
+    const usdtIdrRateLive=!!liveRateData || !!marketData.usdtIdrRateLive;
+    if (!usdtIdrRateLive || !Number.isFinite(usdtIdrRate) || usdtIdrRate <= 0) throw new Error("Kurs USDT/IDR live gagal diambil dari endpoint ticker Indodax. Coba ulangi atau periksa koneksi/proxy; pemindaian dihentikan agar turnover tidak memakai kurs perkiraan.");
     window.__v8UsdtIdr=usdtIdrRate; window.__v8RateIsLive=true;
     document.getElementById("kursPill").textContent=`Kurs USDT/IDR: ${usdtIdrRateLive ? "Rp"+Math.round(usdtIdrRate).toLocaleString("id-ID")+" (LIVE)" : "TIDAK TERSEDIA"}`;
     document.getElementById("btcStatus").textContent=`BTC 24H: ${btcText(btcChg24)}`;
@@ -1630,9 +1659,10 @@ async function startScan() {
   statusEl.textContent = "1/3 Mengambil data pasar Indodax & daftar simbol referensi...";
 
   try {
-    const [nativeRes, binanceSet] = await Promise.all([
+    const [nativeRes, binanceSet, liveRateData] = await Promise.all([
       fetchIndodaxNativeSummaries(),
-      fetchBinanceUsdtSymbols()
+      fetchBinanceUsdtSymbols(),
+      fetchLiveUsdtIdrRate()
     ]);
 
     let cgRes = null;
@@ -1640,8 +1670,11 @@ async function startScan() {
       cgRes = await getAllIndodaxTickersVerified(statusEl);
     }
 
-    const { markets, usdtIdrRate, usdtIdrRateLive, btcChg24 } = buildUnifiedMarketList(nativeRes, cgRes);
-    if (!usdtIdrRateLive || !Number.isFinite(usdtIdrRate) || usdtIdrRate <= 0) throw new Error("Kurs USDT/IDR live Indodax tidak tersedia. Pemindaian dihentikan agar konversi tidak memakai kurs perkiraan.");
+    const marketData = buildUnifiedMarketList(nativeRes, cgRes);
+    const { markets, btcChg24 } = marketData;
+    const usdtIdrRate = liveRateData?.rate ?? marketData.usdtIdrRate;
+    const usdtIdrRateLive = !!liveRateData || !!marketData.usdtIdrRateLive;
+    if (!usdtIdrRateLive || !Number.isFinite(usdtIdrRate) || usdtIdrRate <= 0) throw new Error("Kurs USDT/IDR live gagal diambil dari endpoint ticker Indodax. Coba ulangi atau periksa koneksi/proxy; pemindaian dihentikan agar konversi tidak memakai kurs perkiraan.");
     document.getElementById("kursPill").textContent = `Kurs USDT/IDR: Rp${Math.round(usdtIdrRate).toLocaleString("id-ID")} (LIVE)`;
     if (btcChg24 !== null) {
       const btcEl = document.getElementById("btcStatus");
