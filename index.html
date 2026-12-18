@@ -1,10 +1,10 @@
-&lt;!DOCTYPE html&gt;
-&lt;html lang=&quot;id&quot;&gt;
-&lt;head&gt;
-  &lt;meta charset=&quot;UTF-8&quot; /&gt;
-  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot; /&gt;
-  &lt;title&gt;Indodax Volume-First Accumulation Screener V8.4&lt;/title&gt;
-  &lt;style&gt;
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Indodax Volume-First Accumulation Screener V8.4</title>
+  <style>
     :root {
       --bg: #0b1120;
       --card: #162032;
@@ -19,7 +19,7 @@
     }
     * {
       box-sizing: border-box;
-      font-family: -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
     body {
       margin: 0;
@@ -452,60 +452,60 @@
       .controls .tf-group { grid-column: 1 / -1; }
       .scan-tools .tool-cat { grid-column: 1 / -1; }
     }
-  &lt;/style&gt;
-&lt;/head&gt;
-&lt;body&gt;
+  </style>
+</head>
+<body>
 
-  &lt;div class=&quot;header&quot;&gt;
-    &lt;div&gt;
-      &lt;h1&gt;Indodax Volume-First Accumulation Screener V8.4&lt;/h1&gt;
-      &lt;div class=&quot;sub&quot;&gt;V8 Volume-First &amp;bull; IDR Turnover + RVOL &amp;bull; Multi-Timeframe 15M / 1H / 4H / 1D&lt;/div&gt;
-    &lt;/div&gt;
-    &lt;div class=&quot;pills&quot;&gt;
-      &lt;div id=&quot;kursPill&quot; class=&quot;pill&quot;&gt;Kurs USDT/IDR: memuat...&lt;/div&gt;
-      &lt;div id=&quot;btcStatus&quot; class=&quot;pill&quot;&gt;BTC 24H: memuat...&lt;/div&gt;
-      &lt;button id=&quot;refreshRateBtn&quot; type=&quot;button&quot; class=&quot;pill pill-btn&quot; onclick=&quot;refreshLiveRates(true)&quot;&gt;↻ Refresh&lt;/button&gt;
-    &lt;/div&gt;
-  &lt;/div&gt;
+  <div class="header">
+    <div>
+      <h1>Indodax Volume-First Accumulation Screener V8.4</h1>
+      <div class="sub">V8 Volume-First &bull; IDR Turnover + RVOL &bull; Multi-Timeframe 15M / 1H / 4H / 1D</div>
+    </div>
+    <div class="pills">
+      <div id="kursPill" class="pill">Kurs USDT/IDR: memuat...</div>
+      <div id="btcStatus" class="pill">BTC 24H: memuat...</div>
+      <button id="refreshRateBtn" type="button" class="pill pill-btn" onclick="refreshLiveRates(true)">↻ Refresh</button>
+    </div>
+  </div>
 
-  &lt;div id=&quot;ratePromptBox&quot; class=&quot;rate-prompt&quot; role=&quot;alert&quot;&gt;
-    &lt;div&gt;⚠️ Kurs &lt;b&gt;USDT/IDR&lt;/b&gt; gagal diperbarui otomatis. Masukkan kurs saat ini secara manual (atau tutup untuk memakai angka sementara &lt;b&gt;Rp16.500&lt;/b&gt;):&lt;/div&gt;
-    &lt;div class=&quot;rate-prompt-row&quot;&gt;
-      &lt;input id=&quot;promptRateInput&quot; type=&quot;number&quot; min=&quot;1000&quot; step=&quot;10&quot; placeholder=&quot;Contoh: 16850&quot; /&gt;
-      &lt;button type=&quot;button&quot; onclick=&quot;applyPromptManualRate()&quot;&gt;Simpan Kurs&lt;/button&gt;
-      &lt;button type=&quot;button&quot; class=&quot;ghost&quot; onclick=&quot;dismissRatePrompt()&quot;&gt;Tutup&lt;/button&gt;
-    &lt;/div&gt;
-  &lt;/div&gt;
+  <div id="ratePromptBox" class="rate-prompt" role="alert">
+    <div>⚠️ Kurs <b>USDT/IDR</b> gagal diperbarui otomatis. Masukkan kurs saat ini secara manual (atau tutup untuk memakai angka sementara <b>Rp16.500</b>):</div>
+    <div class="rate-prompt-row">
+      <input id="promptRateInput" type="number" min="1000" step="10" placeholder="Contoh: 16850" />
+      <button type="button" onclick="applyPromptManualRate()">Simpan Kurs</button>
+      <button type="button" class="ghost" onclick="dismissRatePrompt()">Tutup</button>
+    </div>
+  </div>
 
-  &lt;div class=&quot;controls&quot;&gt;
-    &lt;div class=&quot;control-group tf-group full-width&quot;&gt;
-      &lt;label&gt;Mode &amp;amp; Timeframe&lt;/label&gt;
-      &lt;select id=&quot;tf&quot; onchange=&quot;onTfChange()&quot;&gt;
-        &lt;option value=&quot;v8&quot; selected&gt;🔥 V8 EARLY ACCUMULATION (15M + 1H + 4H + 1D)&lt;/option&gt;
-        &lt;option value=&quot;accum_4h&quot;&gt;📊 V7.3 Indikasi Akumulasi (4H)&lt;/option&gt;
-        &lt;option value=&quot;accum_1d&quot;&gt;📊 Indikasi Akumulasi (1D)&lt;/option&gt;
-        &lt;option value=&quot;4h&quot;&gt;🚀 Swing Momentum (4H)&lt;/option&gt;
-        &lt;option value=&quot;1h&quot;&gt;⚡ Intraday (1H)&lt;/option&gt;
-        &lt;option value=&quot;15m&quot;&gt;🔥 Scalping Cepat (15m)&lt;/option&gt;
-        &lt;option value=&quot;5m&quot;&gt;🔥 Scalping Kilat (5m)&lt;/option&gt;
-      &lt;/select&gt;
-    &lt;/div&gt;
-    &lt;div class=&quot;control-group&quot; id=&quot;minVolGroup&quot;&gt;
-      &lt;label&gt;Min. Volume 24H (Miliar Rp)&lt;/label&gt;
-      &lt;input type=&quot;number&quot; id=&quot;minVol&quot; value=&quot;0.2&quot; step=&quot;0.1&quot; min=&quot;0&quot; /&gt;
-    &lt;/div&gt;
-    &lt;div class=&quot;control-group&quot; id=&quot;v8MinTurnGroup&quot;&gt;
-      &lt;label&gt;V8 Min. Vol/Candle (Juta Rp)&lt;/label&gt;
-      &lt;input type=&quot;number&quot; id=&quot;v8MinTurn&quot; value=&quot;10&quot; step=&quot;5&quot; min=&quot;0&quot; /&gt;
-    &lt;/div&gt;
-    &lt;div class=&quot;control-group&quot;&gt;
-      &lt;label&gt;Min. Kenaikan 24H (%)&lt;/label&gt;
-      &lt;input type=&quot;number&quot; id=&quot;minChg&quot; value=&quot;-3.5&quot; step=&quot;0.5&quot; /&gt;
-    &lt;/div&gt;
-    &lt;div class=&quot;control-group&quot;&gt;
-      &lt;label&gt;Max. Kenaikan 24H (%)&lt;/label&gt;
-      &lt;input type=&quot;number&quot; id=&quot;maxChg&quot; value=&quot;8.0&quot; step=&quot;1&quot; /&gt;
-    &lt;/div&gt;
+  <div class="controls">
+    <div class="control-group tf-group full-width">
+      <label>Mode &amp; Timeframe</label>
+      <select id="tf" onchange="onTfChange()">
+        <option value="v8" selected>🔥 V8 EARLY ACCUMULATION (15M + 1H + 4H + 1D)</option>
+        <option value="accum_4h">📊 V7.3 Indikasi Akumulasi (4H)</option>
+        <option value="accum_1d">📊 Indikasi Akumulasi (1D)</option>
+        <option value="4h">🚀 Swing Momentum (4H)</option>
+        <option value="1h">⚡ Intraday (1H)</option>
+        <option value="15m">🔥 Scalping Cepat (15m)</option>
+        <option value="5m">🔥 Scalping Kilat (5m)</option>
+      </select>
+    </div>
+    <div class="control-group" id="minVolGroup">
+      <label>Min. Volume 24H (Miliar Rp)</label>
+      <input type="number" id="minVol" value="0.2" step="0.1" min="0" />
+    </div>
+    <div class="control-group" id="v8MinTurnGroup">
+      <label>V8 Min. Vol/Candle (Juta Rp)</label>
+      <input type="number" id="v8MinTurn" value="10" step="5" min="0" />
+    </div>
+    <div class="control-group">
+      <label>Min. Kenaikan 24H (%)</label>
+      <input type="number" id="minChg" value="-3.5" step="0.5" />
+    </div>
+    <div class="control-group">
+      <label>Max. Kenaikan 24H (%)</label>
+      <input type="number" id="maxChg" value="8.0" step="1" />
+    </div>
 
     <div class="adv-toggle" onclick="toggleAdvPanel()">
       <span>⚙️ Pengaturan Kurs Manual, API Key CORSPROXY &amp; JSON Indodax</span>
@@ -550,45 +550,45 @@
       🔥 <b>V8 Volume-First:</b> nominal turnover per candle + RVOL ≥ 2x. Multi-TF 15M/1H/4H/1D, closed candles only. Lonjakan volume adalah pemicu, bukan jaminan akumulasi.
     </div>
     <button id="scanBtn" class="primary-btn" onclick="startScan()">🔥 PINDAI V8 VOLUME-FIRST</button>
-  &lt;/div&gt;
+  </div>
 
-  &lt;div id=&quot;scanTools&quot; class=&quot;scan-tools&quot;&gt;
-    &lt;button id=&quot;stopBtn&quot; type=&quot;button&quot; onclick=&quot;stopScan()&quot; disabled&gt;■ Stop Scan&lt;/button&gt;
-    &lt;div class=&quot;tool-field&quot;&gt;
-      &lt;label for=&quot;scanDelay&quot;&gt;Jeda kandidat (ms)&lt;/label&gt;
-      &lt;input id=&quot;scanDelay&quot; type=&quot;number&quot; min=&quot;100&quot; step=&quot;50&quot; value=&quot;300&quot;&gt;
-    &lt;/div&gt;
-    &lt;div class=&quot;tool-field&quot;&gt;
-      &lt;label for=&quot;maxCandidates&quot;&gt;Maks. kandidat&lt;/label&gt;
-      &lt;input id=&quot;maxCandidates&quot; type=&quot;number&quot; min=&quot;5&quot; max=&quot;200&quot; step=&quot;5&quot; value=&quot;40&quot;&gt;
-    &lt;/div&gt;
-    &lt;div class=&quot;tool-field tool-cat&quot;&gt;
-      &lt;label for=&quot;categoryFilter&quot;&gt;Kategori Hasil V8&lt;/label&gt;
-      &lt;select id=&quot;categoryFilter&quot; onchange=&quot;applyV8ResultFilter()&quot;&gt;
-        &lt;option value=&quot;ALL&quot;&gt;Semua hasil&lt;/option&gt;
-        &lt;option value=&quot;ACCUMULATION WATCH&quot;&gt;Accumulation Watch&lt;/option&gt;
-        &lt;option value=&quot;EARLY ALERT&quot;&gt;Early Alert&lt;/option&gt;
-        &lt;option value=&quot;POSSIBLE ABSORPTION&quot;&gt;Possible Absorption&lt;/option&gt;
-        &lt;option value=&quot;VOLUME BUILDUP&quot;&gt;Volume Buildup&lt;/option&gt;
-        &lt;option value=&quot;SELL PRESSURE — WASPADA DISTRIBUSI&quot;&gt;Sell Pressure&lt;/option&gt;
-        &lt;option value=&quot;EXTENDED — JANGAN KEJAR&quot;&gt;Extended&lt;/option&gt;
-        &lt;option value=&quot;WATCH&quot;&gt;Watch&lt;/option&gt;
-        &lt;option value=&quot;VERIFY PRICE GAP — WATCH&quot;&gt;Price Gap Check&lt;/option&gt;
-      &lt;/select&gt;
-    &lt;/div&gt;
-    &lt;button type=&quot;button&quot; onclick=&quot;exportV8Csv()&quot;&gt;Ekspor CSV&lt;/button&gt;
-  &lt;/div&gt;
-  &lt;div class=&quot;progress-wrap&quot;&gt;&lt;div id=&quot;scanProgress&quot; class=&quot;progress-bar&quot;&gt;&lt;/div&gt;&lt;/div&gt;
-  &lt;div id=&quot;status&quot;&gt;V8.4 siap: RVOL turnover IDR ≥ 2x, 20 candle pembanding, candle tertutup, sumber exchange konsisten.&lt;/div&gt;
-  &lt;div class=&quot;sub&quot; style=&quot;margin:0 0 10px;line-height:1.5&quot;&gt;Catatan V8.4: kurs USDT/IDR &amp;amp; BTC 24H dimuat otomatis saat halaman dibuka dan diperbarui tiap 60 detik (prioritas: Manual Override → Indodax Ticker → CoinGecko Simple Price → fallback Rp16.500). Candle berasal dari market global USDT (bukan turnover candle Indodax). Konfirmasi multi-TF dengan sumber exchange berbeda ditolak.&lt;/div&gt;
-  &lt;div id=&quot;results&quot; class=&quot;grid&quot;&gt;&lt;/div&gt;
+  <div id="scanTools" class="scan-tools">
+    <button id="stopBtn" type="button" onclick="stopScan()" disabled>■ Stop Scan</button>
+    <div class="tool-field">
+      <label for="scanDelay">Jeda kandidat (ms)</label>
+      <input id="scanDelay" type="number" min="100" step="50" value="300">
+    </div>
+    <div class="tool-field">
+      <label for="maxCandidates">Maks. kandidat</label>
+      <input id="maxCandidates" type="number" min="5" max="200" step="5" value="40">
+    </div>
+    <div class="tool-field tool-cat">
+      <label for="categoryFilter">Kategori Hasil V8</label>
+      <select id="categoryFilter" onchange="applyV8ResultFilter()">
+        <option value="ALL">Semua hasil</option>
+        <option value="ACCUMULATION WATCH">Accumulation Watch</option>
+        <option value="EARLY ALERT">Early Alert</option>
+        <option value="POSSIBLE ABSORPTION">Possible Absorption</option>
+        <option value="VOLUME BUILDUP">Volume Buildup</option>
+        <option value="SELL PRESSURE — WASPADA DISTRIBUSI">Sell Pressure</option>
+        <option value="EXTENDED — JANGAN KEJAR">Extended</option>
+        <option value="WATCH">Watch</option>
+        <option value="VERIFY PRICE GAP — WATCH">Price Gap Check</option>
+      </select>
+    </div>
+    <button type="button" onclick="exportV8Csv()">Ekspor CSV</button>
+  </div>
+  <div class="progress-wrap"><div id="scanProgress" class="progress-bar"></div></div>
+  <div id="status">V8.4 siap: RVOL turnover IDR ≥ 2x, 20 candle pembanding, candle tertutup, sumber exchange konsisten.</div>
+  <div class="sub" style="margin:0 0 10px;line-height:1.5">Catatan V8.4: kurs USDT/IDR &amp; BTC 24H dimuat otomatis saat halaman dibuka dan diperbarui tiap 60 detik (prioritas: Manual Override → Indodax Ticker → CoinGecko Simple Price → fallback Rp16.500). Candle berasal dari market global USDT (bukan turnover candle Indodax). Konfirmasi multi-TF dengan sumber exchange berbeda ditolak.</div>
+  <div id="results" class="grid"></div>
 
-&lt;script&gt;
-const sleep = (ms) =&gt; new Promise(r =&gt; setTimeout(r, ms));
-const STABLE_COINS = new Set([&quot;USDT&quot;,&quot;USDC&quot;,&quot;TUSD&quot;,&quot;BUSD&quot;,&quot;DAI&quot;,&quot;IDRX&quot;,&quot;BIDR&quot;,&quot;INDR&quot;,&quot;NEORPNEW&quot;,&quot;AUSD&quot;,&quot;OKUSD&quot;,&quot;USAT&quot;,&quot;USDX&quot;,&quot;IDX&quot;,&quot;IDT&quot;]);
-const V8_TFS = [&quot;15m&quot;, &quot;1h&quot;, &quot;4h&quot;, &quot;1d&quot;];
-const LS_CORS_KEY = &quot;indodax_screener_corsproxy_key&quot;;
-const LS_MANUAL_RATE_KEY = &quot;indodax_screener_manual_rate&quot;;
+<script>
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const STABLE_COINS = new Set(["USDT","USDC","TUSD","BUSD","DAI","IDRX","BIDR","INDR","NEORPNEW","AUSD","OKUSD","USAT","USDX","IDX","IDT"]);
+const V8_TFS = ["15m", "1h", "4h", "1d"];
+const LS_CORS_KEY = "indodax_screener_corsproxy_key";
+const LS_MANUAL_RATE_KEY = "indodax_screener_manual_rate";
 const AUTO_RATE_REFRESH_MS = 60000;
 
 let v8LastResults = [];
@@ -598,16 +598,16 @@ let rateRefreshTimer = null;
 let ratePromptDismissed = false;
 
 function showRatePrompt(force) {
-  const box = document.getElementById(&quot;ratePromptBox&quot;);
+  const box = document.getElementById("ratePromptBox");
   if (!box) return;
   if (force) ratePromptDismissed = false;
   if (ratePromptDismissed || getManualRateOverride()) return;
-  box.classList.add(&quot;show&quot;);
+  box.classList.add("show");
 }
 
 function hideRatePrompt() {
-  const box = document.getElementById(&quot;ratePromptBox&quot;);
-  if (box) box.classList.remove(&quot;show&quot;);
+  const box = document.getElementById("ratePromptBox");
+  if (box) box.classList.remove("show");
 }
 
 function dismissRatePrompt() {
@@ -616,14 +616,14 @@ function dismissRatePrompt() {
 }
 
 function applyPromptManualRate() {
-  const raw = parseFloat(document.getElementById(&quot;promptRateInput&quot;)?.value);
-  const st = document.getElementById(&quot;status&quot;);
-  if (!Number.isFinite(raw) || raw &lt; 1000) {
-    st.textContent = &quot;⚠️ Masukkan angka kurs USDT/IDR manual yang valid (minimal 1000).&quot;;
-    document.getElementById(&quot;promptRateInput&quot;)?.focus();
+  const raw = parseFloat(document.getElementById("promptRateInput")?.value);
+  const st = document.getElementById("status");
+  if (!Number.isFinite(raw) || raw < 1000) {
+    st.textContent = "⚠️ Masukkan angka kurs USDT/IDR manual yang valid (minimal 1000).";
+    document.getElementById("promptRateInput")?.focus();
     return;
   }
-  const advInput = document.getElementById(&quot;manualRateInput&quot;);
+  const advInput = document.getElementById("manualRateInput");
   if (advInput) advInput.value = String(raw);
   saveManualRate();
   hideRatePrompt();
@@ -631,138 +631,138 @@ function applyPromptManualRate() {
 
 window.__v8UsdtIdr = 16500;
 window.__v8RateIsLive = false;
-window.__v8RateSource = &quot;fallback&quot;;
+window.__v8RateSource = "fallback";
 window.__v8BtcChg24 = null;
 
 function scanSignal() { return window.__scanAbortController ? window.__scanAbortController.signal : null; }
 
-window.addEventListener(&quot;DOMContentLoaded&quot;, () =&gt; {
+window.addEventListener("DOMContentLoaded", () => {
   onTfChange();
   try {
     const savedKey = localStorage.getItem(LS_CORS_KEY);
-    if (savedKey) document.getElementById(&quot;corsKey&quot;).value = savedKey;
+    if (savedKey) document.getElementById("corsKey").value = savedKey;
     const savedRate = localStorage.getItem(LS_MANUAL_RATE_KEY);
-    if (savedRate &amp;&amp; parseFloat(savedRate) &gt;= 1000) {
-      document.getElementById(&quot;manualRateInput&quot;).value = savedRate;
+    if (savedRate && parseFloat(savedRate) >= 1000) {
+      document.getElementById("manualRateInput").value = savedRate;
     }
   } catch (e) {}
   refreshLiveRates(false);
-  rateRefreshTimer = setInterval(() =&gt; {
-    if (!document.hidden &amp;&amp; !scanRunning) refreshLiveRates(false);
+  rateRefreshTimer = setInterval(() => {
+    if (!document.hidden && !scanRunning) refreshLiveRates(false);
   }, AUTO_RATE_REFRESH_MS);
 });
 
-document.addEventListener(&quot;visibilitychange&quot;, () =&gt; {
-  if (!document.hidden &amp;&amp; !scanRunning) refreshLiveRates(false);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && !scanRunning) refreshLiveRates(false);
 });
 
 function toggleAdvPanel() {
-  const panel = document.getElementById(&quot;advPanel&quot;);
-  const arrow = document.getElementById(&quot;advArrow&quot;);
-  const isOpen = panel.classList.toggle(&quot;open&quot;);
-  arrow.textContent = isOpen ? &quot;▲ Sembunyikan&quot; : &quot;▼ Tampilkan&quot;;
+  const panel = document.getElementById("advPanel");
+  const arrow = document.getElementById("advArrow");
+  const isOpen = panel.classList.toggle("open");
+  arrow.textContent = isOpen ? "▲ Sembunyikan" : "▼ Tampilkan";
 }
 
 function saveProxyKey() {
-  const val = document.getElementById(&quot;corsKey&quot;).value.trim();
+  const val = document.getElementById("corsKey").value.trim();
   try {
     localStorage.setItem(LS_CORS_KEY, val);
-    document.getElementById(&quot;status&quot;).textContent = val
-      ? &quot;✅ API Key CORSPROXY.io berhasil disimpan di browser.&quot;
-      : &quot;ℹ️ API Key CORSPROXY.io dikosongkan.&quot;;
+    document.getElementById("status").textContent = val
+      ? "✅ API Key CORSPROXY.io berhasil disimpan di browser."
+      : "ℹ️ API Key CORSPROXY.io dikosongkan.";
   } catch (e) {}
 }
 
 function getManualRateOverride() {
-  const raw = parseFloat(document.getElementById(&quot;manualRateInput&quot;)?.value);
-  return Number.isFinite(raw) &amp;&amp; raw &gt;= 1000 ? raw : null;
+  const raw = parseFloat(document.getElementById("manualRateInput")?.value);
+  return Number.isFinite(raw) && raw >= 1000 ? raw : null;
 }
 
 function saveManualRate() {
   const val = getManualRateOverride();
-  const st = document.getElementById(&quot;status&quot;);
+  const st = document.getElementById("status");
   if (!val) {
-    st.textContent = &quot;⚠️ Masukkan angka kurs USDT/IDR manual yang valid (minimal 1000).&quot;;
+    st.textContent = "⚠️ Masukkan angka kurs USDT/IDR manual yang valid (minimal 1000).";
     return;
   }
   try { localStorage.setItem(LS_MANUAL_RATE_KEY, String(val)); } catch (e) {}
   window.__v8UsdtIdr = val;
   window.__v8RateIsLive = true;
-  window.__v8RateSource = &quot;Manual&quot;;
-  const promptInput = document.getElementById(&quot;promptRateInput&quot;);
+  window.__v8RateSource = "Manual";
+  const promptInput = document.getElementById("promptRateInput");
   if (promptInput) promptInput.value = String(val);
   hideRatePrompt();
-  updateRatePills(val, &quot;Manual&quot;, window.__v8BtcChg24, true);
-  st.textContent = `🔒 Kurs USDT/IDR dikunci manual ke Rp${Math.round(val).toLocaleString(&quot;id-ID&quot;)}.`;
+  updateRatePills(val, "Manual", window.__v8BtcChg24, true);
+  st.textContent = `🔒 Kurs USDT/IDR dikunci manual ke Rp${Math.round(val).toLocaleString("id-ID")}.`;
 }
 
 function clearManualRate() {
-  document.getElementById(&quot;manualRateInput&quot;).value = &quot;&quot;;
-  const promptInput = document.getElementById(&quot;promptRateInput&quot;);
-  if (promptInput) promptInput.value = &quot;&quot;;
+  document.getElementById("manualRateInput").value = "";
+  const promptInput = document.getElementById("promptRateInput");
+  if (promptInput) promptInput.value = "";
   ratePromptDismissed = false;
   try { localStorage.removeItem(LS_MANUAL_RATE_KEY); } catch (e) {}
   refreshLiveRates(true);
 }
 
 function clearManualJson() {
-  document.getElementById(&quot;manualJsonInput&quot;).value = &quot;&quot;;
-  document.getElementById(&quot;marketSourceMode&quot;).value = &quot;auto&quot;;
+  document.getElementById("manualJsonInput").value = "";
+  document.getElementById("marketSourceMode").value = "auto";
 }
 
 function buildCorsProxyUrl(targetUrl) {
-  const key = (document.getElementById(&quot;corsKey&quot;)?.value || &quot;&quot;).trim();
+  const key = (document.getElementById("corsKey")?.value || "").trim();
   if (key) {
-    return `https://corsproxy.io/?key=${encodeURIComponent(key)}&amp;url=${encodeURIComponent(targetUrl)}`;
+    return `https://corsproxy.io/?key=${encodeURIComponent(key)}&url=${encodeURIComponent(targetUrl)}`;
   }
   return `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`;
 }
 
 function btcText(v) {
-  return v === null || !Number.isFinite(v) ? &quot;N/A&quot; : `${v &gt;= 0 ? &quot;+&quot; : &quot;&quot;}${v.toFixed(2)}%`;
+  return v === null || !Number.isFinite(v) ? "N/A" : `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`;
 }
 
 function updateRatePills(rate, sourceLabel, btcChg, isLiveOrManual) {
-  const kursEl = document.getElementById(&quot;kursPill&quot;);
-  const btcEl = document.getElementById(&quot;btcStatus&quot;);
+  const kursEl = document.getElementById("kursPill");
+  const btcEl = document.getElementById("btcStatus");
   if (kursEl) {
-    kursEl.textContent = `Kurs USDT/IDR: Rp${Math.round(rate).toLocaleString(&quot;id-ID&quot;)} (${sourceLabel})`;
-    kursEl.style.color = isLiveOrManual ? &quot;var(--text)&quot; : &quot;var(--yellow)&quot;;
+    kursEl.textContent = `Kurs USDT/IDR: Rp${Math.round(rate).toLocaleString("id-ID")} (${sourceLabel})`;
+    kursEl.style.color = isLiveOrManual ? "var(--text)" : "var(--yellow)";
   }
   if (btcEl) {
     btcEl.textContent = `BTC 24H: ${btcText(btcChg)}`;
     btcEl.style.color = (btcChg === null || !Number.isFinite(btcChg))
-      ? &quot;var(--muted)&quot;
-      : (btcChg &gt;= 0 ? &quot;var(--green)&quot; : &quot;var(--red)&quot;);
+      ? "var(--muted)"
+      : (btcChg >= 0 ? "var(--green)" : "var(--red)");
   }
 }
 
 async function fetchCoinGeckoSimpleRates() {
-  const url = &quot;https://api.coingecko.com/api/v3/simple/price?ids=tether,bitcoin&amp;vs_currencies=idr&amp;include_24hr_change=true&quot;;
+  const url = "https://api.coingecko.com/api/v3/simple/price?ids=tether,bitcoin&vs_currencies=idr&include_24hr_change=true";
   const data = await fetchWithSignal(url, 4500, null);
-  if (!data || typeof data !== &quot;object&quot;) return null;
+  if (!data || typeof data !== "object") return null;
   const usdtIdr = parseFloat(data.tether?.idr);
   const btcChg24 = parseFloat(data.bitcoin?.idr_24h_change);
   return {
-    usdtIdr: Number.isFinite(usdtIdr) &amp;&amp; usdtIdr &gt;= 1000 ? usdtIdr : null,
+    usdtIdr: Number.isFinite(usdtIdr) && usdtIdr >= 1000 ? usdtIdr : null,
     btcChg24: Number.isFinite(btcChg24) ? btcChg24 : null
   };
 }
 
 async function fetchIndodaxUsdtTickerDirectOrProxy() {
-  const target = &quot;https://indodax.com/api/ticker/usdtidr&quot;;
+  const target = "https://indodax.com/api/ticker/usdtidr";
   const direct = await fetchWithSignal(target, 2200, null);
   const directLast = parseFloat(direct?.ticker?.last);
-  if (Number.isFinite(directLast) &amp;&amp; directLast &gt;= 1000) return directLast;
+  if (Number.isFinite(directLast) && directLast >= 1000) return directLast;
 
   const p1 = buildCorsProxyUrl(target);
-  const p2 = &quot;https://api.allorigins.win/raw?url=&quot; + encodeURIComponent(target);
+  const p2 = "https://api.allorigins.win/raw?url=" + encodeURIComponent(target);
   const ctrl = new AbortController();
-  const tryOne = async (u) =&gt; {
+  const tryOne = async (u) => {
     const d = await fetchWithSignal(u, 3800, ctrl.signal);
     const last = parseFloat(d?.ticker?.last);
-    if (Number.isFinite(last) &amp;&amp; last &gt;= 1000) return last;
-    throw new Error(&quot;Invalid Indodax USDT ticker&quot;);
+    if (Number.isFinite(last) && last >= 1000) return last;
+    throw new Error("Invalid Indodax USDT ticker");
   };
   try {
     const res = await Promise.any([tryOne(p1), tryOne(p2)]);
@@ -776,10 +776,10 @@ async function fetchIndodaxUsdtTickerDirectOrProxy() {
 
 async function refreshLiveRates(isManualClick) {
   if (rateRefreshInFlight) return;
-  const btn = document.getElementById(&quot;refreshRateBtn&quot;);
+  const btn = document.getElementById("refreshRateBtn");
   const manualOverride = getManualRateOverride();
   rateRefreshInFlight = true;
-  if (btn) { btn.disabled = true; btn.textContent = &quot;↻ ...&quot;; }
+  if (btn) { btn.disabled = true; btn.textContent = "↻ ..."; }
 
   try {
     const [cgSimple, indodaxUsdt] = await Promise.all([
@@ -787,84 +787,84 @@ async function refreshLiveRates(isManualClick) {
       manualOverride ? Promise.resolve(null) : fetchIndodaxUsdtTickerDirectOrProxy()
     ]);
 
-    const btcChg = cgSimple &amp;&amp; cgSimple.btcChg24 !== null ? cgSimple.btcChg24 : window.__v8BtcChg24;
+    const btcChg = cgSimple && cgSimple.btcChg24 !== null ? cgSimple.btcChg24 : window.__v8BtcChg24;
     if (btcChg !== null) window.__v8BtcChg24 = btcChg;
 
     if (manualOverride) {
       window.__v8UsdtIdr = manualOverride;
       window.__v8RateIsLive = true;
-      window.__v8RateSource = &quot;Manual&quot;;
+      window.__v8RateSource = "Manual";
       hideRatePrompt();
-      updateRatePills(manualOverride, &quot;Manual&quot;, window.__v8BtcChg24, true);
+      updateRatePills(manualOverride, "Manual", window.__v8BtcChg24, true);
     } else if (indodaxUsdt) {
       window.__v8UsdtIdr = indodaxUsdt;
       window.__v8RateIsLive = true;
-      window.__v8RateSource = &quot;Indodax&quot;;
+      window.__v8RateSource = "Indodax";
       hideRatePrompt();
-      updateRatePills(indodaxUsdt, &quot;Indodax&quot;, window.__v8BtcChg24, true);
-    } else if (cgSimple &amp;&amp; cgSimple.usdtIdr) {
+      updateRatePills(indodaxUsdt, "Indodax", window.__v8BtcChg24, true);
+    } else if (cgSimple && cgSimple.usdtIdr) {
       window.__v8UsdtIdr = cgSimple.usdtIdr;
       window.__v8RateIsLive = true;
-      window.__v8RateSource = &quot;CoinGecko&quot;;
+      window.__v8RateSource = "CoinGecko";
       hideRatePrompt();
-      updateRatePills(cgSimple.usdtIdr, &quot;CoinGecko&quot;, window.__v8BtcChg24, true);
+      updateRatePills(cgSimple.usdtIdr, "CoinGecko", window.__v8BtcChg24, true);
     } else {
       if (!window.__v8RateIsLive) {
         window.__v8UsdtIdr = 16500;
-        window.__v8RateSource = &quot;fallback 16.500&quot;;
+        window.__v8RateSource = "fallback 16.500";
         showRatePrompt(isManualClick);
       } else if (isManualClick) {
         showRatePrompt(true);
       }
       updateRatePills(window.__v8UsdtIdr, window.__v8RateSource, window.__v8BtcChg24, window.__v8RateIsLive);
       if (isManualClick) {
-        document.getElementById(&quot;status&quot;).textContent = &quot;⚠️ Gagal memperbarui kurs live. Silakan isi kurs manual di kotak peringatan di atas.&quot;;
+        document.getElementById("status").textContent = "⚠️ Gagal memperbarui kurs live. Silakan isi kurs manual di kotak peringatan di atas.";
       }
     }
   } finally {
     rateRefreshInFlight = false;
-    if (btn) { btn.disabled = false; btn.textContent = &quot;↻ Refresh&quot;; }
+    if (btn) { btn.disabled = false; btn.textContent = "↻ Refresh"; }
   }
 }
 
 function onTfChange() {
-  const val = document.getElementById(&quot;tf&quot;).value;
-  const minVolInput = document.getElementById(&quot;minVol&quot;);
-  const minVolGroup = document.getElementById(&quot;minVolGroup&quot;);
-  const minChgInput = document.getElementById(&quot;minChg&quot;);
-  const maxChgInput = document.getElementById(&quot;maxChg&quot;);
-  const modeTip = document.getElementById(&quot;modeTip&quot;);
+  const val = document.getElementById("tf").value;
+  const minVolInput = document.getElementById("minVol");
+  const minVolGroup = document.getElementById("minVolGroup");
+  const minChgInput = document.getElementById("minChg");
+  const maxChgInput = document.getElementById("maxChg");
+  const modeTip = document.getElementById("modeTip");
 
-  const v8Group = document.getElementById(&quot;v8MinTurnGroup&quot;);
-  const scanBtn = document.getElementById(&quot;scanBtn&quot;);
-  const isV8 = val === &quot;v8&quot;;
-  if (v8Group) v8Group.style.display = isV8 ? &quot;flex&quot; : &quot;none&quot;;
-  if (minVolGroup) minVolGroup.style.gridColumn = isV8 ? &quot;&quot; : &quot;1 / -1&quot;;
-  if (scanBtn) scanBtn.textContent = isV8 ? &quot;🔥 PINDAI V8 VOLUME-FIRST&quot; : &quot;⚡ PINDAI V7.3&quot;;
+  const v8Group = document.getElementById("v8MinTurnGroup");
+  const scanBtn = document.getElementById("scanBtn");
+  const isV8 = val === "v8";
+  if (v8Group) v8Group.style.display = isV8 ? "flex" : "none";
+  if (minVolGroup) minVolGroup.style.gridColumn = isV8 ? "" : "1 / -1";
+  if (scanBtn) scanBtn.textContent = isV8 ? "🔥 PINDAI V8 VOLUME-FIRST" : "⚡ PINDAI V7.3";
 
   if (isV8) {
-    minVolInput.value = &quot;0.2&quot;; minChgInput.value = &quot;-3.5&quot;; maxChgInput.value = &quot;8.0&quot;;
-    modeTip.innerHTML = &quot;🔥 &lt;b&gt;V8 Volume-First:&lt;/b&gt; nominal turnover per candle + RVOL ≥ 2x. Multi-TF 15M/1H/4H/1D, closed candles only. Lonjakan volume adalah pemicu, bukan jaminan akumulasi.&quot;;
-  } else if (val.startsWith(&quot;accum_&quot;)) {
-    minVolInput.value = &quot;0.2&quot;;
-    minChgInput.value = &quot;-3.5&quot;;
-    maxChgInput.value = &quot;8.0&quot;;
-    modeTip.innerHTML = &quot;📊 &lt;b&gt;Mode Indikasi Akumulasi V7.3:&lt;/b&gt; Menggunakan deteksi pivot swing low terpisah, RVOL, serapan tekanan jual, penyempitan rentang, OBV slope positif, dan kedekatan resistance.&quot;;
-  } else if (val === &quot;5m&quot; || val === &quot;15m&quot;) {
-    minVolInput.value = &quot;2&quot;;
-    minChgInput.value = &quot;-2.0&quot;;
-    maxChgInput.value = &quot;25&quot;;
-    modeTip.innerHTML = &quot;🔥 &lt;b&gt;Mode Scalping Cepat V7.3:&lt;/b&gt; EMA 9/21 &amp;amp; RVOL &amp;ge; 1.5x pada closed candle tervalidasi simbol &amp;amp; intervalnya.&quot;;
+    minVolInput.value = "0.2"; minChgInput.value = "-3.5"; maxChgInput.value = "8.0";
+    modeTip.innerHTML = "🔥 <b>V8 Volume-First:</b> nominal turnover per candle + RVOL ≥ 2x. Multi-TF 15M/1H/4H/1D, closed candles only. Lonjakan volume adalah pemicu, bukan jaminan akumulasi.";
+  } else if (val.startsWith("accum_")) {
+    minVolInput.value = "0.2";
+    minChgInput.value = "-3.5";
+    maxChgInput.value = "8.0";
+    modeTip.innerHTML = "📊 <b>Mode Indikasi Akumulasi V7.3:</b> Menggunakan deteksi pivot swing low terpisah, RVOL, serapan tekanan jual, penyempitan rentang, OBV slope positif, dan kedekatan resistance.";
+  } else if (val === "5m" || val === "15m") {
+    minVolInput.value = "2";
+    minChgInput.value = "-2.0";
+    maxChgInput.value = "25";
+    modeTip.innerHTML = "🔥 <b>Mode Scalping Cepat V7.3:</b> EMA 9/21 &amp; RVOL &ge; 1.5x pada closed candle tervalidasi simbol &amp; intervalnya.";
   } else {
-    minVolInput.value = &quot;0.5&quot;;
-    minChgInput.value = &quot;-3.0&quot;;
-    maxChgInput.value = &quot;30&quot;;
-    modeTip.innerHTML = &quot;🚀 &lt;b&gt;Mode Swing Momentum V7.3:&lt;/b&gt; EMA 21/50/100, Wilder ADX &amp;ge; 20, dan RSI 50-66 pada closed candle tervalidasi.&quot;;
+    minVolInput.value = "0.5";
+    minChgInput.value = "-3.0";
+    maxChgInput.value = "30";
+    modeTip.innerHTML = "🚀 <b>Mode Swing Momentum V7.3:</b> EMA 21/50/100, Wilder ADX &ge; 20, dan RSI 50-66 pada closed candle tervalidasi.";
   }
 }
 
 function getIntervalMs(rawTf) {
-  const map = { &quot;5m&quot;: 300000, &quot;15m&quot;: 900000, &quot;1h&quot;: 3600000, &quot;4h&quot;: 14400000, &quot;1d&quot;: 86400000 };
+  const map = { "5m": 300000, "15m": 900000, "1h": 3600000, "4h": 14400000, "1d": 86400000 };
   return map[rawTf] || 14400000;
 }
 
@@ -880,7 +880,7 @@ function normalizeAndValidateCandles(rawList, meta) {
     if (!Array.isArray(k)) continue;
     let t = 0, o = NaN, h = NaN, l = NaN, c = NaN, v = NaN, qv = null, tbv = null, isClosedFlag = null;
 
-    if (meta.source === &quot;Gate.io&quot;) {
+    if (meta.source === "Gate.io") {
       t = parseFloat(k[0]) * 1000;
       o = parseFloat(k[5]);
       h = parseFloat(k[3]);
@@ -888,34 +888,34 @@ function normalizeAndValidateCandles(rawList, meta) {
       c = parseFloat(k[2]);
       v = parseFloat(k[6]);
       qv = parseFloat(k[1]);
-      if (k[7] !== undefined) isClosedFlag = (String(k[7]) === &quot;true&quot; || k[7] === true);
+      if (k[7] !== undefined) isClosedFlag = (String(k[7]) === "true" || k[7] === true);
     } else {
       t = parseFloat(k[0]);
-      if (t &gt; 0 &amp;&amp; t &lt; 1e12) t *= 1000;
+      if (t > 0 && t < 1e12) t *= 1000;
       o = parseFloat(k[1]);
       h = parseFloat(k[2]);
       l = parseFloat(k[3]);
       c = parseFloat(k[4]);
       v = parseFloat(k[5]);
-      if ((meta.source === &quot;Binance&quot; || meta.source === &quot;MEXC&quot;) &amp;&amp; k[7] !== undefined) {
+      if ((meta.source === "Binance" || meta.source === "MEXC") && k[7] !== undefined) {
         const parsedQv = parseFloat(k[7]);
-        if (isFinite(parsedQv) &amp;&amp; parsedQv &gt; 0) qv = parsedQv;
+        if (isFinite(parsedQv) && parsedQv > 0) qv = parsedQv;
       }
-      if (meta.source === &quot;Binance&quot; &amp;&amp; k[9] !== undefined) {
+      if (meta.source === "Binance" && k[9] !== undefined) {
         const parsedTbv = parseFloat(k[9]);
-        if (isFinite(parsedTbv) &amp;&amp; parsedTbv &gt;= 0) tbv = parsedTbv;
+        if (isFinite(parsedTbv) && parsedTbv >= 0) tbv = parsedTbv;
       }
     }
 
-    if (!isFinite(t) || t &lt;= 0) continue;
+    if (!isFinite(t) || t <= 0) continue;
     if (!isFinite(o) || !isFinite(h) || !isFinite(l) || !isFinite(c) || !isFinite(v)) continue;
-    if (o &lt;= 0 || h &lt;= 0 || l &lt;= 0 || c &lt;= 0 || v &lt; 0) continue;
-    if (h &lt; l || h &lt; Math.max(o, c) || l &gt; Math.min(o, c)) continue;
+    if (o <= 0 || h <= 0 || l <= 0 || c <= 0 || v < 0) continue;
+    if (h < l || h < Math.max(o, c) || l > Math.min(o, c)) continue;
 
-    normalized.push({ t, o, h, l, c, v, qv: Number.isFinite(qv) &amp;&amp; qv &gt; 0 ? qv : null, tbv, isClosedFlag });
+    normalized.push({ t, o, h, l, c, v, qv: Number.isFinite(qv) && qv > 0 ? qv : null, tbv, isClosedFlag });
   }
 
-  normalized.sort((a, b) =&gt; a.t - b.t);
+  normalized.sort((a, b) => a.t - b.t);
   const deduped = [];
   let lastT = -1;
   for (const item of normalized) {
@@ -928,24 +928,24 @@ function normalizeAndValidateCandles(rawList, meta) {
   if (deduped.length === 0) return null;
 
   const lastCandle = deduped[deduped.length - 1];
-  const isLastUnclosed = (lastCandle.isClosedFlag === false) || ((lastCandle.t + intervalMs) &gt; nowMs);
+  const isLastUnclosed = (lastCandle.isClosedFlag === false) || ((lastCandle.t + intervalMs) > nowMs);
   const closedCandles = isLastUnclosed ? deduped.slice(0, -1) : deduped;
 
-  if (closedCandles.length &lt; 25) return null;
+  if (closedCandles.length < 25) return null;
 
   const tail = closedCandles.slice(-21);
   let exactIntervalMatches = 0;
-  for (let i = 1; i &lt; tail.length; i++) {
+  for (let i = 1; i < tail.length; i++) {
     const dt = tail[i].t - tail[i - 1].t;
-    if (dt &lt;= 0 || dt &gt; intervalMs * 3) return null;
-    if (Math.abs(dt - intervalMs) &lt;= intervalMs * 0.05) exactIntervalMatches++;
+    if (dt <= 0 || dt > intervalMs * 3) return null;
+    if (Math.abs(dt - intervalMs) <= intervalMs * 0.05) exactIntervalMatches++;
     const stepRatio = tail[i].c / tail[i - 1].c;
-    if (stepRatio &gt; 5.0 || stepRatio &lt; 0.2) return null;
+    if (stepRatio > 5.0 || stepRatio < 0.2) return null;
   }
-  if (exactIntervalMatches &lt; Math.floor((tail.length - 1) * 0.8)) return null;
+  if (exactIntervalMatches < Math.floor((tail.length - 1) * 0.8)) return null;
 
   const newestClosed = closedCandles[closedCandles.length - 1];
-  if ((nowMs - newestClosed.t) &gt; intervalMs * 4) return null;
+  if ((nowMs - newestClosed.t) > intervalMs * 4) return null;
 
   return {
     closed: closedCandles,
@@ -959,28 +959,28 @@ function normalizeAndValidateCandles(rawList, meta) {
 }
 
 function calcEMA(closes, period) {
-  if (!closes || closes.length &lt; period) return null;
+  if (!closes || closes.length < period) return null;
   const k = 2 / (period + 1);
-  let ema = closes.slice(0, period).reduce((a, b) =&gt; a + b, 0) / period;
-  for (let i = period; i &lt; closes.length; i++) {
+  let ema = closes.slice(0, period).reduce((a, b) => a + b, 0) / period;
+  for (let i = period; i < closes.length; i++) {
     ema = closes[i] * k + ema * (1 - k);
   }
   return ema;
 }
 
 function calcRSI(closes, period = 14) {
-  if (!closes || closes.length &lt;= period) return null;
+  if (!closes || closes.length <= period) return null;
   let gains = 0, losses = 0;
-  for (let i = 1; i &lt;= period; i++) {
+  for (let i = 1; i <= period; i++) {
     const diff = closes[i] - closes[i - 1];
-    if (diff &gt;= 0) gains += diff; else losses -= diff;
+    if (diff >= 0) gains += diff; else losses -= diff;
   }
   let avgGain = gains / period;
   let avgLoss = losses / period;
-  for (let i = period + 1; i &lt; closes.length; i++) {
+  for (let i = period + 1; i < closes.length; i++) {
     const diff = closes[i] - closes[i - 1];
-    const gain = diff &gt; 0 ? diff : 0;
-    const loss = diff &lt; 0 ? -diff : 0;
+    const gain = diff > 0 ? diff : 0;
+    const loss = diff < 0 ? -diff : 0;
     avgGain = (avgGain * (period - 1) + gain) / period;
     avgLoss = (avgLoss * (period - 1) + loss) / period;
   }
@@ -990,21 +990,21 @@ function calcRSI(closes, period = 14) {
 }
 
 function calcADX(closedCandles, period = 14) {
-  if (!closedCandles || closedCandles.length &lt; period * 2 + 1) return null;
+  if (!closedCandles || closedCandles.length < period * 2 + 1) return null;
   let trList = [], plusDM = [], minusDM = [];
-  for (let i = 1; i &lt; closedCandles.length; i++) {
+  for (let i = 1; i < closedCandles.length; i++) {
     const h = closedCandles[i].h, l = closedCandles[i].l;
     const pc = closedCandles[i - 1].c, ph = closedCandles[i - 1].h, pl = closedCandles[i - 1].l;
     const tr = Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc));
     const upMove = h - ph, downMove = pl - l;
     trList.push(tr);
-    plusDM.push(upMove &gt; downMove &amp;&amp; upMove &gt; 0 ? upMove : 0);
-    minusDM.push(downMove &gt; upMove &amp;&amp; downMove &gt; 0 ? downMove : 0);
+    plusDM.push(upMove > downMove && upMove > 0 ? upMove : 0);
+    minusDM.push(downMove > upMove && downMove > 0 ? downMove : 0);
   }
 
-  let smTR = trList.slice(0, period).reduce((a, b) =&gt; a + b, 0);
-  let smPlus = plusDM.slice(0, period).reduce((a, b) =&gt; a + b, 0);
-  let smMinus = minusDM.slice(0, period).reduce((a, b) =&gt; a + b, 0);
+  let smTR = trList.slice(0, period).reduce((a, b) => a + b, 0);
+  let smPlus = plusDM.slice(0, period).reduce((a, b) => a + b, 0);
+  let smMinus = minusDM.slice(0, period).reduce((a, b) => a + b, 0);
 
   let dxList = [];
   const firstDiPlus = smTR === 0 ? 0 : (smPlus / smTR) * 100;
@@ -1016,7 +1016,7 @@ function calcADX(closedCandles, period = 14) {
     diMinus: firstDiMinus
   });
 
-  for (let i = period; i &lt; trList.length; i++) {
+  for (let i = period; i < trList.length; i++) {
     smTR = smTR - (smTR / period) + trList[i];
     smPlus = smPlus - (smPlus / period) + plusDM[i];
     smMinus = smMinus - (smMinus / period) + minusDM[i];
@@ -1027,28 +1027,28 @@ function calcADX(closedCandles, period = 14) {
     dxList.push({ dx, diPlus, diMinus });
   }
 
-  if (dxList.length &lt; period) return null;
-  let adx = dxList.slice(0, period).reduce((a, b) =&gt; a + b.dx, 0) / period;
-  for (let i = period; i &lt; dxList.length; i++) {
+  if (dxList.length < period) return null;
+  let adx = dxList.slice(0, period).reduce((a, b) => a + b.dx, 0) / period;
+  for (let i = period; i < dxList.length; i++) {
     adx = ((adx * (period - 1)) + dxList[i].dx) / period;
   }
   const lastDI = dxList[dxList.length - 1];
-  return { adx, bullDI: lastDI.diPlus &gt; lastDI.diMinus };
+  return { adx, bullDI: lastDI.diPlus > lastDI.diMinus };
 }
 
 function calcOBVCalibrated(closedCandles, lookback = 14) {
-  if (!closedCandles || closedCandles.length &lt; lookback + 2) return { rising: false };
+  if (!closedCandles || closedCandles.length < lookback + 2) return { rising: false };
   let obvSeries = [0];
-  for (let i = 1; i &lt; closedCandles.length; i++) {
+  for (let i = 1; i < closedCandles.length; i++) {
     const prevObv = obvSeries[obvSeries.length - 1];
-    if (closedCandles[i].c &gt; closedCandles[i - 1].c) obvSeries.push(prevObv + closedCandles[i].v);
-    else if (closedCandles[i].c &lt; closedCandles[i - 1].c) obvSeries.push(prevObv - closedCandles[i].v);
+    if (closedCandles[i].c > closedCandles[i - 1].c) obvSeries.push(prevObv + closedCandles[i].v);
+    else if (closedCandles[i].c < closedCandles[i - 1].c) obvSeries.push(prevObv - closedCandles[i].v);
     else obvSeries.push(prevObv);
   }
   const recent = obvSeries.slice(-lookback);
   const n = recent.length;
   let sumX = 0, sumY = 0, sumXY = 0, sumXX = 0;
-  for (let i = 0; i &lt; n; i++) {
+  for (let i = 0; i < n; i++) {
     sumX += i;
     sumY += recent[i];
     sumXY += i * recent[i];
@@ -1056,31 +1056,31 @@ function calcOBVCalibrated(closedCandles, lookback = 14) {
   }
   const slope = (n * sumXY - sumX * sumY) / (n * sumXX - sumX * sumX);
   const half = Math.floor(n / 2);
-  const firstHalfAvg = recent.slice(0, half).reduce((a, b) =&gt; a + b, 0) / half;
-  const secondHalfAvg = recent.slice(half).reduce((a, b) =&gt; a + b, 0) / (n - half);
-  return { rising: slope &gt; 0 &amp;&amp; secondHalfAvg &gt; firstHalfAvg };
+  const firstHalfAvg = recent.slice(0, half).reduce((a, b) => a + b, 0) / half;
+  const secondHalfAvg = recent.slice(half).reduce((a, b) => a + b, 0) / (n - half);
+  return { rising: slope > 0 && secondHalfAvg > firstHalfAvg };
 }
 
 function calcClosedRVOL(closedCandles) {
-  if (!closedCandles || closedCandles.length &lt; 21) return null;
-  const vols = closedCandles.map(c =&gt; c.v);
+  if (!closedCandles || closedCandles.length < 21) return null;
+  const vols = closedCandles.map(c => c.v);
   const prev20Vols = vols.slice(-21, -1);
-  const avgVol20 = prev20Vols.reduce((a, b) =&gt; a + b, 0) / prev20Vols.length;
+  const avgVol20 = prev20Vols.reduce((a, b) => a + b, 0) / prev20Vols.length;
   const lastClosedVol = vols[vols.length - 1];
-  return avgVol20 &gt; 0 ? (lastClosedVol / avgVol20) : null;
+  return avgVol20 > 0 ? (lastClosedVol / avgVol20) : null;
 }
 
 function detectSeparatedSwingHigherLow(closedCandles, lookback = 24, leftBars = 2, rightBars = 2) {
   const slice = closedCandles.slice(-lookback);
-  if (slice.length &lt; leftBars + rightBars + 5) return { isHigherLow: false };
+  if (slice.length < leftBars + rightBars + 5) return { isHigherLow: false };
 
   let pivotLows = [];
-  for (let i = leftBars; i &lt; slice.length - rightBars; i++) {
+  for (let i = leftBars; i < slice.length - rightBars; i++) {
     const currentLow = slice[i].l;
     let isLocalMin = true;
-    for (let j = i - leftBars; j &lt;= i + rightBars; j++) {
+    for (let j = i - leftBars; j <= i + rightBars; j++) {
       if (j === i) continue;
-      if (slice[j].l &lt;= currentLow) {
+      if (slice[j].l <= currentLow) {
         isLocalMin = false;
         break;
       }
@@ -1090,13 +1090,13 @@ function detectSeparatedSwingHigherLow(closedCandles, lookback = 24, leftBars = 
     }
   }
 
-  if (pivotLows.length &gt;= 2) {
+  if (pivotLows.length >= 2) {
     const latestPivot = pivotLows[pivotLows.length - 1];
-    for (let k = pivotLows.length - 2; k &gt;= 0; k--) {
-      if (latestPivot.index - pivotLows[k].index &gt;= 3) {
+    for (let k = pivotLows.length - 2; k >= 0; k--) {
+      if (latestPivot.index - pivotLows[k].index >= 3) {
         const prevPivot = pivotLows[k];
         const lastClose = slice[slice.length - 1].c;
-        const valid = (latestPivot.low &gt; prevPivot.low) &amp;&amp; (lastClose &gt; latestPivot.low);
+        const valid = (latestPivot.low > prevPivot.low) && (lastClose > latestPivot.low);
         return {
           isHigherLow: valid,
           prevLow: prevPivot.low,
@@ -1111,24 +1111,24 @@ function detectSeparatedSwingHigherLow(closedCandles, lookback = 24, leftBars = 
 }
 
 function analyzeAccumulationCalibrated(closedCandles) {
-  if (!closedCandles || closedCandles.length &lt; 24) return null;
+  if (!closedCandles || closedCandles.length < 24) return null;
 
   const rvol = calcClosedRVOL(closedCandles);
-  const hasHighRvol = rvol !== null &amp;&amp; rvol &gt;= 1.18;
+  const hasHighRvol = rvol !== null && rvol >= 1.18;
 
   const swingHL = detectSeparatedSwingHigherLow(closedCandles, 24, 2, 2);
   const isHigherLow = swingHL.isHigherLow;
 
   const recent14 = closedCandles.slice(-14);
   let hasSellAbsorption = false;
-  let absorptionLabel = &quot;&quot;;
+  let absorptionLabel = "";
 
-  const hasTakerData = recent14.every(c =&gt; typeof c.tbv === &quot;number&quot; &amp;&amp; c.tbv &gt; 0 &amp;&amp; c.v &gt; 0);
+  const hasTakerData = recent14.every(c => typeof c.tbv === "number" && c.tbv > 0 && c.v > 0);
   if (hasTakerData) {
-    const totalVol14 = recent14.reduce((a, b) =&gt; a + b.v, 0);
-    const totalTakerBuy14 = recent14.reduce((a, b) =&gt; a + b.tbv, 0);
-    const takerBuyRatioPct = totalVol14 &gt; 0 ? (totalTakerBuy14 / totalVol14) * 100 : 50;
-    if (takerBuyRatioPct &gt;= 51.5) {
+    const totalVol14 = recent14.reduce((a, b) => a + b.v, 0);
+    const totalTakerBuy14 = recent14.reduce((a, b) => a + b.tbv, 0);
+    const takerBuyRatioPct = totalVol14 > 0 ? (totalTakerBuy14 / totalVol14) * 100 : 50;
+    if (takerBuyRatioPct >= 51.5) {
       hasSellAbsorption = true;
       absorptionLabel = `Ref Taker Buy ${takerBuyRatioPct.toFixed(1)}%`;
     }
@@ -1138,31 +1138,31 @@ function analyzeAccumulationCalibrated(closedCandles) {
   for (const c of recent14) {
     const rng = c.h - c.l;
     const lowerWick = Math.min(c.o, c.c) - c.l;
-    const closePos = rng &gt; 0 ? (c.c - c.l) / rng : 0.5;
-    if (rng &gt; 0 &amp;&amp; (lowerWick / rng) &gt;= 0.40 &amp;&amp; closePos &gt;= 0.55) {
+    const closePos = rng > 0 ? (c.c - c.l) / rng : 0.5;
+    if (rng > 0 && (lowerWick / rng) >= 0.40 && closePos >= 0.55) {
       wickAbsorbCount++;
     }
   }
-  if (!hasSellAbsorption &amp;&amp; wickAbsorbCount &gt;= 3) {
+  if (!hasSellAbsorption && wickAbsorbCount >= 3) {
     hasSellAbsorption = true;
     absorptionLabel = `Serap Jual (${wickAbsorbCount}x Wick)`;
   }
 
   const earlier9 = recent14.slice(0, 9);
   const latest5 = recent14.slice(9);
-  const earlierMinL = Math.min(...earlier9.map(c =&gt; c.l));
-  const latestMinL = Math.min(...latest5.map(c =&gt; c.l));
-  const earlierRangePct = earlierMinL &gt; 0 ? ((Math.max(...earlier9.map(c =&gt; c.h)) - earlierMinL) / earlierMinL) * 100 : 100;
-  const latestRangePct = latestMinL &gt; 0 ? ((Math.max(...latest5.map(c =&gt; c.h)) - latestMinL) / latestMinL) * 100 : 100;
-  const isContraction = (latestRangePct &lt; earlierRangePct * 0.82) &amp;&amp; (latestRangePct &lt;= 10.5);
+  const earlierMinL = Math.min(...earlier9.map(c => c.l));
+  const latestMinL = Math.min(...latest5.map(c => c.l));
+  const earlierRangePct = earlierMinL > 0 ? ((Math.max(...earlier9.map(c => c.h)) - earlierMinL) / earlierMinL) * 100 : 100;
+  const latestRangePct = latestMinL > 0 ? ((Math.max(...latest5.map(c => c.h)) - latestMinL) / latestMinL) * 100 : 100;
+  const isContraction = (latestRangePct < earlierRangePct * 0.82) && (latestRangePct <= 10.5);
 
   const obvObj = calcOBVCalibrated(closedCandles, 14);
   const isObvRising = obvObj.rising;
 
-  const resistance14 = Math.max(...recent14.map(c =&gt; c.h));
+  const resistance14 = Math.max(...recent14.map(c => c.h));
   const lastClosedClose = closedCandles[closedCandles.length - 1].c;
-  const distToResPct = resistance14 &gt; 0 ? ((resistance14 - lastClosedClose) / resistance14) * 100 : 100;
-  const isNearResWithVol = (distToResPct &lt;= 3.2 &amp;&amp; distToResPct &gt;= -1.2) &amp;&amp; (rvol !== null &amp;&amp; rvol &gt;= 1.1);
+  const distToResPct = resistance14 > 0 ? ((resistance14 - lastClosedClose) / resistance14) * 100 : 100;
+  const isNearResWithVol = (distToResPct <= 3.2 && distToResPct >= -1.2) && (rvol !== null && rvol >= 1.1);
 
   let score = 0;
   let tags = [];
@@ -1171,37 +1171,37 @@ function analyzeAccumulationCalibrated(closedCandles) {
   if (isHigherLow) { score += 1; tags.push(`Swing HL (${swingHL.barGap} bar)`); }
   if (hasSellAbsorption) { score += 1; tags.push(absorptionLabel); }
   if (isContraction) { score += 1; tags.push(`Rentang Menyempit (${latestRangePct.toFixed(1)}%)`); }
-  if (isObvRising) { score += 1; tags.push(&quot;Ref OBV Naik&quot;); }
-  if (isNearResWithVol) { score += 1; tags.push(&quot;Dekat Resistance + Vol&quot;); }
+  if (isObvRising) { score += 1; tags.push("Ref OBV Naik"); }
+  if (isNearResWithVol) { score += 1; tags.push("Dekat Resistance + Vol"); }
 
   return { score, tags, rvol, latestRangePct, isObvRising };
 }
 
 function formatIDR(num) {
-  if (num &gt;= 1e9) return &quot;Rp&quot; + (num / 1e9).toFixed(2) + &quot; M&quot;;
-  if (num &gt;= 1e6) return &quot;Rp&quot; + (num / 1e6).toFixed(1) + &quot; Jt&quot;;
-  return &quot;Rp&quot; + Math.round(num).toLocaleString(&quot;id-ID&quot;);
+  if (num >= 1e9) return "Rp" + (num / 1e9).toFixed(2) + " M";
+  if (num >= 1e6) return "Rp" + (num / 1e6).toFixed(1) + " Jt";
+  return "Rp" + Math.round(num).toLocaleString("id-ID");
 }
 
 function formatPriceIDR(num) {
-  if (num &gt;= 1000) return &quot;Rp&quot; + Math.round(num).toLocaleString(&quot;id-ID&quot;);
-  if (num &gt;= 1) return &quot;Rp&quot; + num.toLocaleString(&quot;id-ID&quot;, { maximumFractionDigits: 3 });
-  return &quot;Rp&quot; + num.toFixed(6);
+  if (num >= 1000) return "Rp" + Math.round(num).toLocaleString("id-ID");
+  if (num >= 1) return "Rp" + num.toLocaleString("id-ID", { maximumFractionDigits: 3 });
+  return "Rp" + num.toFixed(6);
 }
 
 async function fetchWithSignal(url, timeoutMs, externalSignal) {
   externalSignal = externalSignal || scanSignal();
-  if (externalSignal &amp;&amp; externalSignal.aborted) return null;
+  if (externalSignal && externalSignal.aborted) return null;
   const controller = new AbortController();
-  const timer = setTimeout(() =&gt; controller.abort(), timeoutMs);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
 
-  const onExternalAbort = () =&gt; controller.abort();
+  const onExternalAbort = () => controller.abort();
   if (externalSignal) {
     if (externalSignal.aborted) {
       clearTimeout(timer);
       return null;
     }
-    externalSignal.addEventListener(&quot;abort&quot;, onExternalAbort, { once: true });
+    externalSignal.addEventListener("abort", onExternalAbort, { once: true });
   }
 
   try {
@@ -1213,28 +1213,28 @@ async function fetchWithSignal(url, timeoutMs, externalSignal) {
   } finally {
     clearTimeout(timer);
     if (externalSignal) {
-      externalSignal.removeEventListener(&quot;abort&quot;, onExternalAbort);
+      externalSignal.removeEventListener("abort", onExternalAbort);
     }
   }
 }
 
 async function fetchViaProxyRace(targetUrl, timeoutMs, externalSignal) {
   externalSignal = externalSignal || scanSignal();
-  if (externalSignal &amp;&amp; externalSignal.aborted) return null;
+  if (externalSignal && externalSignal.aborted) return null;
   const p1 = buildCorsProxyUrl(targetUrl);
-  const p2 = &quot;https://api.allorigins.win/raw?url=&quot; + encodeURIComponent(targetUrl);
+  const p2 = "https://api.allorigins.win/raw?url=" + encodeURIComponent(targetUrl);
 
   const localCtrl = new AbortController();
-  const onParentAbort = () =&gt; localCtrl.abort();
+  const onParentAbort = () => localCtrl.abort();
   if (externalSignal) {
     if (externalSignal.aborted) return null;
-    externalSignal.addEventListener(&quot;abort&quot;, onParentAbort, { once: true });
+    externalSignal.addEventListener("abort", onParentAbort, { once: true });
   }
 
-  const runOne = async (u) =&gt; {
+  const runOne = async (u) => {
     const data = await fetchWithSignal(u, timeoutMs, localCtrl.signal);
-    if (Array.isArray(data) &amp;&amp; data.length &gt;= 25) return data;
-    throw new Error(&quot;Invalid proxy payload&quot;);
+    if (Array.isArray(data) && data.length >= 25) return data;
+    throw new Error("Invalid proxy payload");
   };
 
   try {
@@ -1246,47 +1246,47 @@ async function fetchViaProxyRace(targetUrl, timeoutMs, externalSignal) {
     return null;
   } finally {
     if (externalSignal) {
-      externalSignal.removeEventListener(&quot;abort&quot;, onParentAbort);
+      externalSignal.removeEventListener("abort", onParentAbort);
     }
   }
 }
 
 async function fetchIndodaxNativeSummaries() {
-  const mode = document.getElementById(&quot;marketSourceMode&quot;)?.value || &quot;auto&quot;;
-  const manualText = (document.getElementById(&quot;manualJsonInput&quot;)?.value || &quot;&quot;).trim();
+  const mode = document.getElementById("marketSourceMode")?.value || "auto";
+  const manualText = (document.getElementById("manualJsonInput")?.value || "").trim();
 
-  if (manualText.length &gt; 10) {
+  if (manualText.length > 10) {
     try {
       const parsed = JSON.parse(manualText);
-      if (parsed &amp;&amp; parsed.tickers &amp;&amp; typeof parsed.tickers === &quot;object&quot;) {
+      if (parsed && parsed.tickers && typeof parsed.tickers === "object") {
         return { data: parsed, isManual: true };
-      } else if (mode === &quot;manual_json&quot;) {
-        throw new Error(&quot;Format JSON manual tidak valid (wajib memiliki objek &#39;tickers&#39;).&quot;);
+      } else if (mode === "manual_json") {
+        throw new Error("Format JSON manual tidak valid (wajib memiliki objek 'tickers').");
       }
     } catch (err) {
-      if (mode === &quot;manual_json&quot;) {
-        throw new Error(&quot;Gagal membaca JSON manual: &quot; + err.message);
+      if (mode === "manual_json") {
+        throw new Error("Gagal membaca JSON manual: " + err.message);
       }
     }
-  } else if (mode === &quot;manual_json&quot;) {
-    throw new Error(&quot;Mode JSON Manual dipilih, tetapi kotak teks JSON masih kosong.&quot;);
+  } else if (mode === "manual_json") {
+    throw new Error("Mode JSON Manual dipilih, tetapi kotak teks JSON masih kosong.");
   }
 
-  const target = &quot;https://indodax.com/api/summaries&quot;;
+  const target = "https://indodax.com/api/summaries";
   const p1 = buildCorsProxyUrl(target);
-  const p2 = &quot;https://api.allorigins.win/raw?url=&quot; + encodeURIComponent(target);
+  const p2 = "https://api.allorigins.win/raw?url=" + encodeURIComponent(target);
   const ctrl = new AbortController();
   const parentSignal = scanSignal();
-  const abortParent = () =&gt; ctrl.abort();
+  const abortParent = () => ctrl.abort();
   if (parentSignal) {
     if (parentSignal.aborted) return null;
-    parentSignal.addEventListener(&quot;abort&quot;, abortParent, { once: true });
+    parentSignal.addEventListener("abort", abortParent, { once: true });
   }
 
-  const tryOne = async (u) =&gt; {
+  const tryOne = async (u) => {
     const d = await fetchWithSignal(u, 4500, ctrl.signal);
-    if (d &amp;&amp; d.tickers &amp;&amp; typeof d.tickers === &quot;object&quot;) return d;
-    throw new Error(&quot;Invalid Indodax summary&quot;);
+    if (d && d.tickers && typeof d.tickers === "object") return d;
+    throw new Error("Invalid Indodax summary");
   };
 
   try {
@@ -1297,7 +1297,7 @@ async function fetchIndodaxNativeSummaries() {
     ctrl.abort();
     return null;
   } finally {
-    if (parentSignal) parentSignal.removeEventListener(&quot;abort&quot;, abortParent);
+    if (parentSignal) parentSignal.removeEventListener("abort", abortParent);
   }
 }
 
@@ -1310,19 +1310,19 @@ async function getAllIndodaxTickersVerified(statusEl) {
   const globalSeenPairs = new Set();
   const maxHardGuard = 50;
 
-  while (page &lt;= maxHardGuard) {
+  while (page <= maxHardGuard) {
     if (scanSignal()?.aborted) break;
     const batchPages = [page, page + 1, page + 2];
     statusEl.textContent = `1/4 Memuat pasar fallback CoinGecko (Halaman ${page}–${page + 2})...`;
 
     const responses = await Promise.all(
-      batchPages.map(p =&gt; fetchWithSignal(`https://api.coingecko.com/api/v3/exchanges/indodax/tickers?page=${p}`, 6000, null))
+      batchPages.map(p => fetchWithSignal(`https://api.coingecko.com/api/v3/exchanges/indodax/tickers?page=${p}`, 6000, null))
     );
 
     let stopLoop = false;
-    for (let idx = 0; idx &lt; responses.length; idx++) {
+    for (let idx = 0; idx < responses.length; idx++) {
       const data = responses[idx];
-      if (data &amp;&amp; Array.isArray(data.tickers)) {
+      if (data && Array.isArray(data.tickers)) {
         pagesSucceeded++;
         if (data.tickers.length === 0) {
           reachedNaturalEnd = true;
@@ -1341,14 +1341,14 @@ async function getAllIndodaxTickersVerified(statusEl) {
           }
         }
 
-        if (newPairsInPage === 0 || data.tickers.length &lt; 100) {
+        if (newPairsInPage === 0 || data.tickers.length < 100) {
           reachedNaturalEnd = true;
           stopLoop = true;
           break;
         }
       } else {
         pagesFailed++;
-        if (pagesFailed &gt;= 3) {
+        if (pagesFailed >= 3) {
           stopLoop = true;
           break;
         }
@@ -1361,43 +1361,43 @@ async function getAllIndodaxTickersVerified(statusEl) {
 
   return {
     tickers: allTickers,
-    isComplete: reachedNaturalEnd &amp;&amp; pagesFailed === 0,
+    isComplete: reachedNaturalEnd && pagesFailed === 0,
     pagesSucceeded
   };
 }
 
 async function getMultiSourceCandles(symbol, rawTf, binanceSet) {
-  const cleanSym = symbol.toUpperCase().replace(/[^A-Z0-9]/g, &quot;&quot;);
-  const pair = cleanSym + &quot;USDT&quot;;
-  const limitBars = (rawTf === &quot;5m&quot;) ? 305 : 125;
+  const cleanSym = symbol.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const pair = cleanSym + "USDT";
+  const limitBars = (rawTf === "5m") ? 305 : 125;
 
   if (binanceSet.has(cleanSym)) {
-    const bUrl = `https://data-api.binance.vision/api/v3/klines?symbol=${pair}&amp;interval=${rawTf}&amp;limit=${limitBars}`;
+    const bUrl = `https://data-api.binance.vision/api/v3/klines?symbol=${pair}&interval=${rawTf}&limit=${limitBars}`;
     const raw = await fetchWithSignal(bUrl, 3200, null);
     const valid = normalizeAndValidateCandles(raw, {
-      source: &quot;Binance&quot;,
+      source: "Binance",
       expectedPair: pair,
       rawTf
     });
     if (valid) return valid;
   }
 
-  const mexcIntervalMap = { &quot;5m&quot;: &quot;5m&quot;, &quot;15m&quot;: &quot;15m&quot;, &quot;1h&quot;: &quot;60m&quot;, &quot;4h&quot;: &quot;4h&quot;, &quot;1d&quot;: &quot;1d&quot; };
-  const mexcTf = mexcIntervalMap[rawTf] || &quot;4h&quot;;
-  const mexcUrl = `https://api.mexc.com/api/v3/klines?symbol=${pair}&amp;interval=${mexcTf}&amp;limit=${limitBars}`;
+  const mexcIntervalMap = { "5m": "5m", "15m": "15m", "1h": "60m", "4h": "4h", "1d": "1d" };
+  const mexcTf = mexcIntervalMap[rawTf] || "4h";
+  const mexcUrl = `https://api.mexc.com/api/v3/klines?symbol=${pair}&interval=${mexcTf}&limit=${limitBars}`;
   const rawMexc = await fetchViaProxyRace(mexcUrl, 3800, null);
   const validMexc = normalizeAndValidateCandles(rawMexc, {
-    source: &quot;MEXC&quot;,
+    source: "MEXC",
     expectedPair: pair,
     rawTf
   });
   if (validMexc) return validMexc;
 
-  const gatePair = cleanSym + &quot;_USDT&quot;;
-  const gateUrl = `https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair=${gatePair}&amp;interval=${rawTf}&amp;limit=${limitBars}`;
+  const gatePair = cleanSym + "_USDT";
+  const gateUrl = `https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair=${gatePair}&interval=${rawTf}&limit=${limitBars}`;
   const rawGate = await fetchViaProxyRace(gateUrl, 3800, null);
   const validGate = normalizeAndValidateCandles(rawGate, {
-    source: &quot;Gate.io&quot;,
+    source: "Gate.io",
     expectedPair: gatePair,
     rawTf
   });
@@ -1407,12 +1407,12 @@ async function getMultiSourceCandles(symbol, rawTf, binanceSet) {
 }
 
 async function fetchBinanceUsdtSymbols() {
-  const url = &quot;https://data-api.binance.vision/api/v3/exchangeInfo?permissions=SPOT&quot;;
+  const url = "https://data-api.binance.vision/api/v3/exchangeInfo?permissions=SPOT";
   const data = await fetchWithSignal(url, 4500, null);
   const set = new Set();
-  if (data &amp;&amp; Array.isArray(data.symbols)) {
+  if (data && Array.isArray(data.symbols)) {
     for (const s of data.symbols) {
-      if (s.quoteAsset === &quot;USDT&quot; &amp;&amp; s.status === &quot;TRADING&quot;) {
+      if (s.quoteAsset === "USDT" && s.status === "TRADING") {
         set.add(s.baseAsset.toUpperCase());
       }
     }
@@ -1426,42 +1426,42 @@ function buildUnifiedMarketList(nativeRes, cgRes, cgSimple) {
 
   let usdtIdrRate = window.__v8RateIsLive ? window.__v8UsdtIdr : 16500;
   let usdtIdrRateLive = Boolean(window.__v8RateIsLive);
-  let rateSource = window.__v8RateSource || &quot;fallback 16.500&quot;;
+  let rateSource = window.__v8RateSource || "fallback 16.500";
   let btcChg24 = window.__v8BtcChg24;
 
   if (manualOverride) {
     usdtIdrRate = manualOverride;
     usdtIdrRateLive = true;
-    rateSource = &quot;Manual&quot;;
+    rateSource = "Manual";
   }
 
-  if (nativeRes &amp;&amp; nativeRes.data &amp;&amp; nativeRes.data.tickers) {
+  if (nativeRes && nativeRes.data && nativeRes.data.tickers) {
     const tickers = nativeRes.data.tickers;
     const p24 = nativeRes.data.prices_24h || {};
 
-    if (!manualOverride &amp;&amp; tickers.usdt_idr &amp;&amp; parseFloat(tickers.usdt_idr.last) &gt;= 1000) {
+    if (!manualOverride && tickers.usdt_idr && parseFloat(tickers.usdt_idr.last) >= 1000) {
       usdtIdrRate = parseFloat(tickers.usdt_idr.last);
       usdtIdrRateLive = true;
-      rateSource = nativeRes.isManual ? &quot;Manual JSON Indodax&quot; : &quot;Indodax&quot;;
+      rateSource = nativeRes.isManual ? "Manual JSON Indodax" : "Indodax";
     }
 
     for (const [pairKey, info] of Object.entries(tickers)) {
-      if (!pairKey.endsWith(&quot;_idr&quot;)) continue;
-      const base = pairKey.replace(&quot;_idr&quot;, &quot;&quot;).toUpperCase();
+      if (!pairKey.endsWith("_idr")) continue;
+      const base = pairKey.replace("_idr", "").toUpperCase();
       if (!/^[A-Z0-9]{1,30}$/.test(base)) continue;
       const last = parseFloat(info.last);
       const volIdr = parseFloat(info.vol_idr) || 0;
-      const prevKey = pairKey.replace(&quot;_&quot;, &quot;&quot;);
+      const prevKey = pairKey.replace("_", "");
       const prev24 = parseFloat(p24[prevKey]);
 
-      if (!isFinite(last) || last &lt;= 0) continue;
+      if (!isFinite(last) || last <= 0) continue;
 
       let chg24 = null;
-      if (isFinite(prev24) &amp;&amp; prev24 &gt; 0) {
+      if (isFinite(prev24) && prev24 > 0) {
         chg24 = ((last - prev24) / prev24) * 100;
       }
 
-      if (base === &quot;BTC&quot; &amp;&amp; chg24 !== null) {
+      if (base === "BTC" && chg24 !== null) {
         btcChg24 = chg24;
       }
 
@@ -1472,31 +1472,31 @@ function buildUnifiedMarketList(nativeRes, cgRes, cgSimple) {
         lastIdr: last,
         volIdr,
         chg24,
-        volSource: nativeRes.isManual ? &quot;Manual JSON Indodax&quot; : &quot;Native Indodax&quot;,
-        hasPriceAnomaly: info.is_frozen === &quot;1&quot; || info.is_frozen === 1 || info.is_frozen === true ||
-          info.is_maintenance === &quot;1&quot; || info.is_maintenance === 1 || info.is_maintenance === true
+        volSource: nativeRes.isManual ? "Manual JSON Indodax" : "Native Indodax",
+        hasPriceAnomaly: info.is_frozen === "1" || info.is_frozen === 1 || info.is_frozen === true ||
+          info.is_maintenance === "1" || info.is_maintenance === 1 || info.is_maintenance === true
       });
     }
   }
 
-  if (!manualOverride &amp;&amp; (!usdtIdrRateLive || rateSource.includes(&quot;fallback&quot;)) &amp;&amp; cgSimple?.usdtIdr) {
+  if (!manualOverride && (!usdtIdrRateLive || rateSource.includes("fallback")) && cgSimple?.usdtIdr) {
     usdtIdrRate = cgSimple.usdtIdr;
     usdtIdrRateLive = true;
-    rateSource = &quot;CoinGecko&quot;;
+    rateSource = "CoinGecko";
   }
-  if (btcChg24 === null &amp;&amp; cgSimple?.btcChg24 !== null &amp;&amp; cgSimple?.btcChg24 !== undefined) {
+  if (btcChg24 === null && cgSimple?.btcChg24 !== null && cgSimple?.btcChg24 !== undefined) {
     btcChg24 = cgSimple.btcChg24;
   }
 
-  if (cgRes &amp;&amp; Array.isArray(cgRes.tickers)) {
+  if (cgRes && Array.isArray(cgRes.tickers)) {
     for (const t of cgRes.tickers) {
-      if (!t.base || !t.target || String(t.target).toUpperCase() !== &quot;IDR&quot;) continue;
+      if (!t.base || !t.target || String(t.target).toUpperCase() !== "IDR") continue;
       const base = String(t.base).toUpperCase();
       if (!/^[A-Z0-9]{1,30}$/.test(base)) continue;
       const last = parseFloat(t.last);
       const volIdr = parseFloat(t.converted_volume?.usd ? t.converted_volume.usd * usdtIdrRate : (t.volume * last)) || 0;
 
-      if (!map.has(base) &amp;&amp; isFinite(last) &amp;&amp; last &gt; 0) {
+      if (!map.has(base) && isFinite(last) && last > 0) {
         map.set(base, {
           symbol: base,
           name: base,
@@ -1504,7 +1504,7 @@ function buildUnifiedMarketList(nativeRes, cgRes, cgSimple) {
           lastIdr: last,
           volIdr,
           chg24: null,
-          volSource: &quot;Fallback CoinGecko&quot;,
+          volSource: "Fallback CoinGecko",
           hasPriceAnomaly: Boolean(t.is_anomaly || t.is_stale)
         });
       }
@@ -1522,19 +1522,19 @@ function buildUnifiedMarketList(nativeRes, cgRes, cgSimple) {
 
 function evaluateCoinTechnicals(coin, candleBundle, tfMode) {
   const closed = candleBundle.closed;
-  const closes = closed.map(c =&gt; c.c);
+  const closes = closed.map(c => c.c);
   const lastClose = closes[closes.length - 1];
   const rvol = calcClosedRVOL(closed);
   if (rvol === null) return null;
   const rsi = calcRSI(closes, 14);
   const adxObj = calcADX(closed, 14);
 
-  if (tfMode.startsWith(&quot;accum_&quot;)) {
+  if (tfMode.startsWith("accum_")) {
     const acc = analyzeAccumulationCalibrated(closed);
-    if (!acc || acc.score &lt; 3) return null;
+    if (!acc || acc.score < 3) return null;
 
-    const category = acc.score &gt;= 5 ? &quot;akumulasi&quot; : (acc.score &gt;= 4 ? &quot;sniper&quot; : &quot;watch&quot;);
-    const badgeText = acc.score &gt;= 5 ? `🔥 STRONG ACCUM (${acc.score}/6)` : (acc.score &gt;= 4 ? `📊 AKUMULASI (${acc.score}/6)` : `👀 PANTAU ACCUM (${acc.score}/6)`);
+    const category = acc.score >= 5 ? "akumulasi" : (acc.score >= 4 ? "sniper" : "watch");
+    const badgeText = acc.score >= 5 ? `🔥 STRONG ACCUM (${acc.score}/6)` : (acc.score >= 4 ? `📊 AKUMULASI (${acc.score}/6)` : `👀 PANTAU ACCUM (${acc.score}/6)`);
 
     return {
       ...coin,
@@ -1550,26 +1550,26 @@ function evaluateCoinTechnicals(coin, candleBundle, tfMode) {
     };
   }
 
-  if (tfMode === &quot;5m&quot; || tfMode === &quot;15m&quot;) {
+  if (tfMode === "5m" || tfMode === "15m") {
     const ema9 = calcEMA(closes, 9);
     const ema21 = calcEMA(closes, 21);
     if (!ema9 || !ema21 || rsi === null) return null;
 
-    const bullCross = ema9 &gt; ema21 &amp;&amp; lastClose &gt; ema9;
-    const goodRsi = rsi &gt;= 50 &amp;&amp; rsi &lt;= 72;
-    const goodRvol = rvol &gt;= 1.35;
+    const bullCross = ema9 > ema21 && lastClose > ema9;
+    const goodRsi = rsi >= 50 && rsi <= 72;
+    const goodRvol = rvol >= 1.35;
 
     if (!bullCross || !goodRsi) return null;
 
     let score = 1;
-    let tags = [&quot;EMA 9 &gt; 21&quot;];
+    let tags = ["EMA 9 > 21"];
     if (goodRvol) { score += 2; tags.push(`RVOL ${rvol.toFixed(2)}x`); }
-    if (rsi &gt;= 55 &amp;&amp; rsi &lt;= 68) { score += 1; tags.push(`RSI ${rsi.toFixed(1)}`); }
+    if (rsi >= 55 && rsi <= 68) { score += 1; tags.push(`RSI ${rsi.toFixed(1)}`); }
 
     return {
       ...coin,
-      category: score &gt;= 3 ? &quot;sniper&quot; : &quot;watch&quot;,
-      badgeText: score &gt;= 3 ? `⚡ SCALP SNIPER` : `👀 SCALP WATCH`,
+      category: score >= 3 ? "sniper" : "watch",
+      badgeText: score >= 3 ? `⚡ SCALP SNIPER` : `👀 SCALP WATCH`,
       sortScore: score * 100 + rvol * 15,
       tags,
       rvol,
@@ -1585,22 +1585,22 @@ function evaluateCoinTechnicals(coin, candleBundle, tfMode) {
   const ema100 = calcEMA(closes, 100);
   if (!ema21 || !ema50 || rsi === null || !adxObj) return null;
 
-  const trendOk = lastClose &gt; ema21 &amp;&amp; ema21 &gt; ema50;
-  const rsiOk = rsi &gt;= 48 &amp;&amp; rsi &lt;= 68;
-  const adxOk = adxObj.adx &gt;= 18 &amp;&amp; adxObj.bullDI;
+  const trendOk = lastClose > ema21 && ema21 > ema50;
+  const rsiOk = rsi >= 48 && rsi <= 68;
+  const adxOk = adxObj.adx >= 18 && adxObj.bullDI;
 
   if (!trendOk || !rsiOk) return null;
 
   let score = 1;
-  let tags = [&quot;EMA 21 &gt; 50&quot;];
-  if (ema100 &amp;&amp; ema50 &gt; ema100) { score += 1; tags.push(&quot;Uptrend EMA100&quot;); }
+  let tags = ["EMA 21 > 50"];
+  if (ema100 && ema50 > ema100) { score += 1; tags.push("Uptrend EMA100"); }
   if (adxOk) { score += 2; tags.push(`ADX ${adxObj.adx.toFixed(1)} (+DI)`); }
-  if (rvol !== null &amp;&amp; rvol &gt;= 1.15) { score += 1; tags.push(`RVOL ${rvol.toFixed(2)}x`); }
+  if (rvol !== null && rvol >= 1.15) { score += 1; tags.push(`RVOL ${rvol.toFixed(2)}x`); }
 
   return {
     ...coin,
-    category: score &gt;= 4 ? &quot;sniper&quot; : &quot;watch&quot;,
-    badgeText: score &gt;= 4 ? `🚀 SWING SNIPER` : `👀 SWING WATCH`,
+    category: score >= 4 ? "sniper" : "watch",
+    badgeText: score >= 4 ? `🚀 SWING SNIPER` : `👀 SWING WATCH`,
     sortScore: score * 100 + rvol * 10,
     tags,
     rvol,
@@ -1612,81 +1612,81 @@ function evaluateCoinTechnicals(coin, candleBundle, tfMode) {
 }
 
 function renderResults(items, usdtIdrRate) {
-  const container = document.getElementById(&quot;results&quot;);
+  const container = document.getElementById("results");
   if (!items || items.length === 0) {
-    container.innerHTML = `&lt;div class=&quot;mode-note&quot; style=&quot;text-align:center;&quot;&gt;Tidak ditemukan koin yang memenuhi seluruh kriteria filter &amp;amp; verifikasi saat ini. Coba longgarkan batas Volume atau Kenaikan 24H.&lt;/div&gt;`;
+    container.innerHTML = `<div class="mode-note" style="text-align:center;">Tidak ditemukan koin yang memenuhi seluruh kriteria filter &amp; verifikasi saat ini. Coba longgarkan batas Volume atau Kenaikan 24H.</div>`;
     return;
   }
 
-  container.innerHTML = items.map(item =&gt; {
-    const chgStr = item.chg24 !== null ? `${item.chg24 &gt;= 0 ? &quot;+&quot; : &quot;&quot;}${item.chg24.toFixed(2)}%` : &quot;N/A&quot;;
-    const chgColor = item.chg24 === null ? &quot;var(--muted)&quot; : (item.chg24 &gt;= 0 ? &quot;var(--green)&quot; : &quot;var(--red)&quot;);
+  container.innerHTML = items.map(item => {
+    const chgStr = item.chg24 !== null ? `${item.chg24 >= 0 ? "+" : ""}${item.chg24.toFixed(2)}%` : "N/A";
+    const chgColor = item.chg24 === null ? "var(--muted)" : (item.chg24 >= 0 ? "var(--green)" : "var(--red)");
     const impliedIdrFromGlobal = item.globalRefClose * usdtIdrRate;
-    const priceDiffPct = impliedIdrFromGlobal &gt; 0 ? Math.abs((item.lastIdr - impliedIdrFromGlobal) / impliedIdrFromGlobal) * 100 : 0;
-    const parityOk = priceDiffPct &lt;= 3.5;
+    const priceDiffPct = impliedIdrFromGlobal > 0 ? Math.abs((item.lastIdr - impliedIdrFromGlobal) / impliedIdrFromGlobal) * 100 : 0;
+    const parityOk = priceDiffPct <= 3.5;
 
-    const volTagClass = item.volSource.includes(&quot;Native&quot;) || item.volSource.includes(&quot;Manual&quot;) ? &quot;ok&quot; : &quot;src&quot;;
+    const volTagClass = item.volSource.includes("Native") || item.volSource.includes("Manual") ? "ok" : "src";
     const parityTag = parityOk
-      ? `&lt;span class=&quot;tag ok&quot;&gt;✓ Harga Selaras (${priceDiffPct.toFixed(1)}%)&lt;/span&gt;`
-      : `&lt;span class=&quot;tag warn&quot;&gt;⚠️ Selisih Harga Global ${priceDiffPct.toFixed(1)}%&lt;/span&gt;`;
+      ? `<span class="tag ok">✓ Harga Selaras (${priceDiffPct.toFixed(1)}%)</span>`
+      : `<span class="tag warn">⚠️ Selisih Harga Global ${priceDiffPct.toFixed(1)}%</span>`;
 
-    const customTags = item.tags.map(t =&gt; `&lt;span class=&quot;tag accum&quot;&gt;${t}&lt;/span&gt;`).join(&quot;&quot;);
+    const customTags = item.tags.map(t => `<span class="tag accum">${t}</span>`).join("");
     const indodaxUrl = `https://indodax.com/market/${item.symbol}IDR`;
     const tvUrl = `https://www.tradingview.com/chart/?symbol=BINANCE:${item.symbol}USDT`;
 
     return `
-      &lt;div class=&quot;card ${item.category}&quot;&gt;
-        &lt;div&gt;
-          &lt;div class=&quot;row-top&quot;&gt;
-            &lt;div class=&quot;pair&quot;&gt;${item.symbol}/IDR&lt;/div&gt;
-            &lt;div class=&quot;badge ${item.category}&quot;&gt;${item.badgeText}&lt;/div&gt;
-          &lt;/div&gt;
-          &lt;div class=&quot;price-line&quot;&gt;
-            Harga: &lt;b&gt;${formatPriceIDR(item.lastIdr)}&lt;/b&gt; &amp;bull; 24H: &lt;b style=&quot;color:${chgColor}&quot;&gt;${chgStr}&lt;/b&gt;
-          &lt;/div&gt;
-          &lt;div class=&quot;tags&quot;&gt;
-            &lt;span class=&quot;tag ${volTagClass}&quot;&gt;Vol: ${item.volSource}&lt;/span&gt;
-            &lt;span class=&quot;tag&quot;&gt;Chart: ${item.chartSource}&lt;/span&gt;
+      <div class="card ${item.category}">
+        <div>
+          <div class="row-top">
+            <div class="pair">${item.symbol}/IDR</div>
+            <div class="badge ${item.category}">${item.badgeText}</div>
+          </div>
+          <div class="price-line">
+            Harga: <b>${formatPriceIDR(item.lastIdr)}</b> &bull; 24H: <b style="color:${chgColor}">${chgStr}</b>
+          </div>
+          <div class="tags">
+            <span class="tag ${volTagClass}">Vol: ${item.volSource}</span>
+            <span class="tag">Chart: ${item.chartSource}</span>
             ${parityTag}
             ${customTags}
-          &lt;/div&gt;
-        &lt;/div&gt;
-        &lt;div&gt;
-          &lt;div class=&quot;metrics&quot;&gt;
-            &lt;span&gt;Vol 24H&lt;b&gt;${formatIDR(item.volIdr)}&lt;/b&gt;&lt;/span&gt;
-            &lt;span&gt;RVOL / RSI&lt;b&gt;${item.rvol.toFixed(2)}x / ${item.rsi !== null ? item.rsi.toFixed(1) : &quot;-&quot;}&lt;/b&gt;&lt;/span&gt;
-            &lt;span&gt;Wilder ADX&lt;b&gt;${item.adx !== null ? item.adx.toFixed(1) : &quot;-&quot;}&lt;/b&gt;&lt;/span&gt;
-          &lt;/div&gt;
-          &lt;div class=&quot;actions&quot;&gt;
-            &lt;a class=&quot;btn-link&quot; href=&quot;${indodaxUrl}&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;Buka Indodax ↗&lt;/a&gt;
-            &lt;a class=&quot;btn-link&quot; href=&quot;${tvUrl}&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;Chart TV ↗&lt;/a&gt;
-          &lt;/div&gt;
-        &lt;/div&gt;
-      &lt;/div&gt;
+          </div>
+        </div>
+        <div>
+          <div class="metrics">
+            <span>Vol 24H<b>${formatIDR(item.volIdr)}</b></span>
+            <span>RVOL / RSI<b>${item.rvol.toFixed(2)}x / ${item.rsi !== null ? item.rsi.toFixed(1) : "-"}</b></span>
+            <span>Wilder ADX<b>${item.adx !== null ? item.adx.toFixed(1) : "-"}</b></span>
+          </div>
+          <div class="actions">
+            <a class="btn-link" href="${indodaxUrl}" target="_blank" rel="noopener">Buka Indodax ↗</a>
+            <a class="btn-link" href="${tvUrl}" target="_blank" rel="noopener">Chart TV ↗</a>
+          </div>
+        </div>
+      </div>
     `;
-  }).join(&quot;&quot;);
+  }).join("");
 }
 
 // ===================== V8.4 VOLUME-FIRST ENGINE =====================
 
 async function getCandlesForTfV8(symbol, rawTf, binanceSet) {
   const bundle = await getMultiSourceCandles(symbol, rawTf, binanceSet);
-  if (!bundle || !Array.isArray(bundle.closed) || bundle.closed.length &lt; 25) return null;
+  if (!bundle || !Array.isArray(bundle.closed) || bundle.closed.length < 25) return null;
   const rate = window.__v8UsdtIdr;
-  if (!Number.isFinite(rate) || rate &lt;= 0) return null;
+  if (!Number.isFinite(rate) || rate <= 0) return null;
 
   const tail21 = bundle.closed.slice(-21);
-  const hasCompleteQuoteTurnover = tail21.every(c =&gt; Number.isFinite(c.qv) &amp;&amp; c.qv &gt; 0);
-  const candles = bundle.closed.map(c =&gt; {
+  const hasCompleteQuoteTurnover = tail21.every(c => Number.isFinite(c.qv) && c.qv > 0);
+  const candles = bundle.closed.map(c => {
     const useQuote = hasCompleteQuoteTurnover;
     const turnoverIdr = useQuote ? c.qv * rate : c.v * c.c * rate;
     return { ...c, turnoverIdr, turnoverEstimated: !useQuote };
   });
   const last = candles[candles.length - 1];
   const prev20 = candles.slice(-21, -1);
-  if (prev20.length !== 20 || !Number.isFinite(last.turnoverIdr) || last.turnoverIdr &lt;= 0) return null;
-  const avgTurn = prev20.reduce((a, c) =&gt; a + c.turnoverIdr, 0) / 20;
-  const rvol = avgTurn &gt; 0 ? last.turnoverIdr / avgTurn : null;
+  if (prev20.length !== 20 || !Number.isFinite(last.turnoverIdr) || last.turnoverIdr <= 0) return null;
+  const avgTurn = prev20.reduce((a, c) => a + c.turnoverIdr, 0) / 20;
+  const rvol = avgTurn > 0 ? last.turnoverIdr / avgTurn : null;
   if (!Number.isFinite(rvol)) return null;
   return {
     ...bundle,
@@ -1696,7 +1696,7 @@ async function getCandlesForTfV8(symbol, rawTf, binanceSet) {
     lastTurnoverIdr: last.turnoverIdr,
     avgTurnoverIdr: avgTurn,
     turnoverEstimated: last.turnoverEstimated,
-    priceChangePct: candles.length &gt; 1 ? (last.c / candles[candles.length - 2].c - 1) * 100 : 0,
+    priceChangePct: candles.length > 1 ? (last.c / candles[candles.length - 2].c - 1) * 100 : 0,
     lastTime: last.t
   };
 }
@@ -1704,22 +1704,22 @@ async function getCandlesForTfV8(symbol, rawTf, binanceSet) {
 function v8AnalyzeTimeframe(data) {
   if (!data || data.rvol === null || !Number.isFinite(data.rvol)) return { valid: false };
   const c = data.candles, last = c[c.length - 1];
-  const priorHigh = Math.max(...c.slice(-21, -1).map(x =&gt; x.h));
-  const priorLow = Math.min(...c.slice(-21, -1).map(x =&gt; x.l));
-  const extensionLookback = data.tf === &quot;15m&quot; ? 60 : data.tf === &quot;1h&quot; ? 48 : data.tf === &quot;4h&quot; ? 30 : 20;
+  const priorHigh = Math.max(...c.slice(-21, -1).map(x => x.h));
+  const priorLow = Math.min(...c.slice(-21, -1).map(x => x.l));
+  const extensionLookback = data.tf === "15m" ? 60 : data.tf === "1h" ? 48 : data.tf === "4h" ? 30 : 20;
   const extensionSlice = c.slice(-(extensionLookback + 1), -1);
-  const extensionLow = extensionSlice.length ? Math.min(...extensionSlice.map(x =&gt; x.l)) : priorLow;
+  const extensionLow = extensionSlice.length ? Math.min(...extensionSlice.map(x => x.l)) : priorLow;
   const range = Math.max(1e-12, last.h - last.l);
   const closePos = (last.c - last.l) / range;
-  const held = last.c &gt;= priorLow * 0.995;
-  const breakout = last.c &gt; priorHigh;
-  const spike = data.rvol &gt;= 2;
-  let response = &quot;NORMAL&quot;;
-  if (spike &amp;&amp; data.priceChangePct &gt;= 0.6 &amp;&amp; closePos &gt;= 0.60) response = &quot;BUY PRESSURE&quot;;
-  else if (spike &amp;&amp; data.priceChangePct &lt;= -1.0 &amp;&amp; closePos &lt; 0.45) response = &quot;SELL PRESSURE&quot;;
-  else if (spike &amp;&amp; held &amp;&amp; Math.abs(data.priceChangePct) &lt; 0.8) response = &quot;POSSIBLE ABSORPTION&quot;;
-  else if (spike &amp;&amp; breakout) response = &quot;BUY PRESSURE&quot;;
-  const extended = data.priceChangePct &gt; 8 || (extensionLow &gt; 0 &amp;&amp; (last.c / extensionLow - 1) * 100 &gt; 25);
+  const held = last.c >= priorLow * 0.995;
+  const breakout = last.c > priorHigh;
+  const spike = data.rvol >= 2;
+  let response = "NORMAL";
+  if (spike && data.priceChangePct >= 0.6 && closePos >= 0.60) response = "BUY PRESSURE";
+  else if (spike && data.priceChangePct <= -1.0 && closePos < 0.45) response = "SELL PRESSURE";
+  else if (spike && held && Math.abs(data.priceChangePct) < 0.8) response = "POSSIBLE ABSORPTION";
+  else if (spike && breakout) response = "BUY PRESSURE";
+  const extended = data.priceChangePct > 8 || (extensionLow > 0 && (last.c / extensionLow - 1) * 100 > 25);
   const swing = detectSeparatedSwingHigherLow(c, Math.min(60, c.length), 2, 2);
   const obv = calcOBVCalibrated(c, 14);
   return {
@@ -1735,32 +1735,32 @@ function v8AnalyzeTimeframe(data) {
 function v8ScoreAndClassify(tfData, btcChg24, minTurnover) {
   const a = {};
   for (const tf of V8_TFS) a[tf] = v8AnalyzeTimeframe(tfData[tf]);
-  const valid = V8_TFS.filter(tf =&gt; a[tf].valid);
+  const valid = V8_TFS.filter(tf => a[tf].valid);
   if (!valid.length) return null;
-  const triggerTfs = [&quot;15m&quot;, &quot;1h&quot;, &quot;4h&quot;];
-  const explosions = triggerTfs.filter(tf =&gt; a[tf].valid &amp;&amp; a[tf].spike &amp;&amp; a[tf].turnover &gt;= minTurnover);
-  const meaningful = triggerTfs.filter(tf =&gt; a[tf].valid &amp;&amp; a[tf].turnover &gt;= minTurnover);
-  const strongest = explosions.slice().sort((x, y) =&gt; a[y].turnover - a[x].turnover)[0];
-  const maxRvol = explosions.length ? Math.max(...explosions.map(tf =&gt; a[tf].rvol)) : 0;
+  const triggerTfs = ["15m", "1h", "4h"];
+  const explosions = triggerTfs.filter(tf => a[tf].valid && a[tf].spike && a[tf].turnover >= minTurnover);
+  const meaningful = triggerTfs.filter(tf => a[tf].valid && a[tf].turnover >= minTurnover);
+  const strongest = explosions.slice().sort((x, y) => a[y].turnover - a[x].turnover)[0];
+  const maxRvol = explosions.length ? Math.max(...explosions.map(tf => a[tf].rvol)) : 0;
   const volumeScore = Math.min(40, (explosions.length ? 22 : 0) + Math.min(18, Math.max(0, (maxRvol - 2) * 5)) + Math.min(8, meaningful.length * 2));
-  const mtfScore = Math.min(20, explosions.length * 7 + triggerTfs.filter(tf =&gt; a[tf].valid &amp;&amp; a[tf].rvol &gt;= 1.3).length * 2);
-  const responseScore = Math.max(0, Math.min(20, triggerTfs.filter(tf =&gt; a[tf].valid).reduce((n, tf) =&gt; n + (a[tf].response === &quot;BUY PRESSURE&quot; ? 6 : a[tf].response === &quot;POSSIBLE ABSORPTION&quot; ? 5 : a[tf].response === &quot;SELL PRESSURE&quot; ? -8 : 0), 0)));
-  const structureScore = Math.min(15, triggerTfs.filter(tf =&gt; a[tf].valid).reduce((n, tf) =&gt; n + (a[tf].higherLow ? 5 : 0) + (a[tf].obvRising ? 3 : 0), 0));
-  const btcScore = btcChg24 === null ? 2 : (btcChg24 &gt; -2 ? 5 : btcChg24 &gt; -5 ? 2 : 0);
+  const mtfScore = Math.min(20, explosions.length * 7 + triggerTfs.filter(tf => a[tf].valid && a[tf].rvol >= 1.3).length * 2);
+  const responseScore = Math.max(0, Math.min(20, triggerTfs.filter(tf => a[tf].valid).reduce((n, tf) => n + (a[tf].response === "BUY PRESSURE" ? 6 : a[tf].response === "POSSIBLE ABSORPTION" ? 5 : a[tf].response === "SELL PRESSURE" ? -8 : 0), 0)));
+  const structureScore = Math.min(15, triggerTfs.filter(tf => a[tf].valid).reduce((n, tf) => n + (a[tf].higherLow ? 5 : 0) + (a[tf].obvRising ? 3 : 0), 0));
+  const btcScore = btcChg24 === null ? 2 : (btcChg24 > -2 ? 5 : btcChg24 > -5 ? 2 : 0);
   const score = Math.max(0, Math.min(100, Math.round(volumeScore + mtfScore + responseScore + structureScore + btcScore)));
-  const hasEarlyTrigger = [&quot;15m&quot;, &quot;1h&quot;].some(tf =&gt; a[tf].valid &amp;&amp; a[tf].spike &amp;&amp; a[tf].turnover &gt;= minTurnover);
-  const hasSellPressure = triggerTfs.some(tf =&gt; a[tf].valid &amp;&amp; a[tf].response === &quot;SELL PRESSURE&quot;);
-  const repeated = explosions.length &gt;= 2;
-  const extended = [&quot;1h&quot;, &quot;4h&quot;, &quot;1d&quot;].some(tf =&gt; a[tf].valid &amp;&amp; a[tf].extended);
-  let classification = &quot;WATCH&quot;;
-  if (hasSellPressure) classification = &quot;SELL PRESSURE — WASPADA DISTRIBUSI&quot;;
-  else if (extended &amp;&amp; hasEarlyTrigger) classification = &quot;EXTENDED — JANGAN KEJAR&quot;;
-  else if (hasEarlyTrigger &amp;&amp; repeated &amp;&amp; (valid.some(tf =&gt; a[tf].higherLow) || valid.some(tf =&gt; a[tf].obvRising))) classification = &quot;ACCUMULATION WATCH&quot;;
-  else if (hasEarlyTrigger &amp;&amp; valid.some(tf =&gt; a[tf].response === &quot;POSSIBLE ABSORPTION&quot;)) classification = &quot;POSSIBLE ABSORPTION&quot;;
-  else if (hasEarlyTrigger) classification = &quot;EARLY ALERT&quot;;
-  else if (repeated) classification = &quot;VOLUME BUILDUP&quot;;
+  const hasEarlyTrigger = ["15m", "1h"].some(tf => a[tf].valid && a[tf].spike && a[tf].turnover >= minTurnover);
+  const hasSellPressure = triggerTfs.some(tf => a[tf].valid && a[tf].response === "SELL PRESSURE");
+  const repeated = explosions.length >= 2;
+  const extended = ["1h", "4h", "1d"].some(tf => a[tf].valid && a[tf].extended);
+  let classification = "WATCH";
+  if (hasSellPressure) classification = "SELL PRESSURE — WASPADA DISTRIBUSI";
+  else if (extended && hasEarlyTrigger) classification = "EXTENDED — JANGAN KEJAR";
+  else if (hasEarlyTrigger && repeated && (valid.some(tf => a[tf].higherLow) || valid.some(tf => a[tf].obvRising))) classification = "ACCUMULATION WATCH";
+  else if (hasEarlyTrigger && valid.some(tf => a[tf].response === "POSSIBLE ABSORPTION")) classification = "POSSIBLE ABSORPTION";
+  else if (hasEarlyTrigger) classification = "EARLY ALERT";
+  else if (repeated) classification = "VOLUME BUILDUP";
   if (!explosions.length) return null;
-  const maxTurn = Math.max(...explosions.map(tf =&gt; a[tf].turnover));
+  const maxTurn = Math.max(...explosions.map(tf => a[tf].turnover));
   return {
     score,
     classification,
@@ -1774,67 +1774,67 @@ function v8ScoreAndClassify(tfData, btcChg24, minTurnover) {
 }
 
 function renderV8Results(items) {
-  const el = document.getElementById(&quot;results&quot;);
+  const el = document.getElementById("results");
   v8LastResults = items.slice();
   if (!items.length) {
-    el.innerHTML = &#39;&lt;div class=&quot;mode-note&quot;&gt;Belum ada kandidat dengan RVOL ≥ 2x dan volume candle di atas batas nominal. Coba scan lagi nanti.&lt;/div&gt;&#39;;
+    el.innerHTML = '<div class="mode-note">Belum ada kandidat dengan RVOL ≥ 2x dan volume candle di atas batas nominal. Coba scan lagi nanti.</div>';
     return;
   }
-  const filter = document.getElementById(&quot;categoryFilter&quot;)?.value || &quot;ALL&quot;;
-  const visibleItems = filter === &quot;ALL&quot; ? items : items.filter(x =&gt; x.v8.classification === filter);
-  el.innerHTML = visibleItems.map(item =&gt; {
+  const filter = document.getElementById("categoryFilter")?.value || "ALL";
+  const visibleItems = filter === "ALL" ? items : items.filter(x => x.v8.classification === filter);
+  el.innerHTML = visibleItems.map(item => {
     const d = item.v8;
-    const cls = d.classification.includes(&quot;ACCUMULATION&quot;)
-      ? &quot;akumulasi&quot;
-      : (d.classification.includes(&quot;EARLY&quot;) || d.classification.includes(&quot;ABSORPTION&quot;) || d.classification.includes(&quot;EXTENDED&quot;) || d.classification.includes(&quot;SELL&quot;) || d.classification.includes(&quot;PRICE GAP&quot;) ? &quot;watch&quot; : &quot;sniper&quot;);
-    const tfRows = V8_TFS.map(tf =&gt; {
+    const cls = d.classification.includes("ACCUMULATION")
+      ? "akumulasi"
+      : (d.classification.includes("EARLY") || d.classification.includes("ABSORPTION") || d.classification.includes("EXTENDED") || d.classification.includes("SELL") || d.classification.includes("PRICE GAP") ? "watch" : "sniper");
+    const tfRows = V8_TFS.map(tf => {
       const x = d.tfAnalysis[tf];
-      const label = tf === &quot;1d&quot; ? &quot;1D CONTEXT&quot; : tf.toUpperCase();
-      return `&lt;span&gt;${label}&lt;b&gt;${x.valid ? `${x.rvol.toFixed(2)}x · ${formatIDR(x.turnover)}` : &quot;DATA INSUFFICIENT&quot;}&lt;/b&gt;&lt;/span&gt;`;
-    }).join(&quot;&quot;);
-    const trigger = d.explosions.map(tf =&gt; `${tf.toUpperCase()} ${d.tfAnalysis[tf].rvol.toFixed(2)}x`).join(&quot; · &quot;);
-    const sources = [...new Set(V8_TFS.filter(tf =&gt; d.tfAnalysis[tf].valid).map(tf =&gt; d.tfAnalysis[tf].source))].join(&quot; / &quot;);
-    const est = V8_TFS.some(tf =&gt; d.tfAnalysis[tf].valid &amp;&amp; d.tfAnalysis[tf].estimated);
+      const label = tf === "1d" ? "1D CONTEXT" : tf.toUpperCase();
+      return `<span>${label}<b>${x.valid ? `${x.rvol.toFixed(2)}x · ${formatIDR(x.turnover)}` : "DATA INSUFFICIENT"}</b></span>`;
+    }).join("");
+    const trigger = d.explosions.map(tf => `${tf.toUpperCase()} ${d.tfAnalysis[tf].rvol.toFixed(2)}x`).join(" · ");
+    const sources = [...new Set(V8_TFS.filter(tf => d.tfAnalysis[tf].valid).map(tf => d.tfAnalysis[tf].source))].join(" / ");
+    const est = V8_TFS.some(tf => d.tfAnalysis[tf].valid && d.tfAnalysis[tf].estimated);
     const parity = item.priceParityPct;
     const parityTag = parity === null
-      ? &#39;&lt;span class=&quot;tag warn&quot;&gt;Price parity: tidak tersedia&lt;/span&gt;&#39;
-      : parity &gt; 3.5
-        ? `&lt;span class=&quot;tag warn&quot;&gt;⚠ Selisih harga ${parity.toFixed(2)}% — risiko ticker collision/gap&lt;/span&gt;`
-        : `&lt;span class=&quot;tag ok&quot;&gt;Harga selaras ${parity.toFixed(2)}%&lt;/span&gt;`;
-    const rsiText = item.rsi15m == null ? (item.rsi1h == null ? &#39;N/A&#39; : item.rsi1h.toFixed(1) + &#39; (1H)&#39;) : item.rsi15m.toFixed(1) + &#39; (15M)&#39;;
+      ? '<span class="tag warn">Price parity: tidak tersedia</span>'
+      : parity > 3.5
+        ? `<span class="tag warn">⚠ Selisih harga ${parity.toFixed(2)}% — risiko ticker collision/gap</span>`
+        : `<span class="tag ok">Harga selaras ${parity.toFixed(2)}%</span>`;
+    const rsiText = item.rsi15m == null ? (item.rsi1h == null ? 'N/A' : item.rsi1h.toFixed(1) + ' (1H)') : item.rsi15m.toFixed(1) + ' (15M)';
     const ind = `https://indodax.com/market/${item.symbol}IDR`;
-    const primarySource = V8_TFS.map(tf =&gt; d.tfAnalysis[tf]).find(x =&gt; x.valid)?.source || &quot;Binance&quot;;
-    const tvExchange = primarySource === &quot;MEXC&quot; ? &quot;MEXC&quot; : primarySource === &quot;Gate.io&quot; ? &quot;GATEIO&quot; : &quot;BINANCE&quot;;
+    const primarySource = V8_TFS.map(tf => d.tfAnalysis[tf]).find(x => x.valid)?.source || "Binance";
+    const tvExchange = primarySource === "MEXC" ? "MEXC" : primarySource === "Gate.io" ? "GATEIO" : "BINANCE";
     const tv = `https://www.tradingview.com/chart/?symbol=${tvExchange}:${item.symbol}USDT`;
-    return `&lt;div class=&quot;card ${cls}&quot;&gt;&lt;div&gt;&lt;div class=&quot;row-top&quot;&gt;&lt;div class=&quot;pair&quot;&gt;${item.symbol}/IDR&lt;/div&gt;&lt;div class=&quot;badge ${cls}&quot;&gt;${d.classification}&lt;/div&gt;&lt;/div&gt;
-    &lt;div class=&quot;price-line&quot;&gt;Harga Indodax: &lt;b&gt;${formatPriceIDR(item.lastIdr)}&lt;/b&gt; · 24H: &lt;b&gt;${item.chg24 === null ? &quot;N/A&quot; : item.chg24.toFixed(2) + &quot;%&quot;}&lt;/b&gt;&lt;/div&gt;
-    &lt;div class=&quot;tags&quot;&gt;&lt;span class=&quot;tag accum&quot;&gt;V8 SCORE ${d.score}/100&lt;/span&gt;&lt;span class=&quot;tag ok&quot;&gt;Ledakan: ${trigger}&lt;/span&gt;&lt;span class=&quot;tag src&quot;&gt;Candle: ${sources}&lt;/span&gt;${parityTag}${est ? &#39;&lt;span class=&quot;tag warn&quot;&gt;Turnover IDR estimasi dari volume × harga&lt;/span&gt;&#39; : &#39;&lt;span class=&quot;tag ok&quot;&gt;Quote turnover tersedia&lt;/span&gt;&#39;}&lt;/div&gt;
-    &lt;/div&gt;&lt;div class=&quot;metrics&quot;&gt;${tfRows}&lt;span&gt;Vol 24H Indodax&lt;b&gt;${formatIDR(item.volIdr)}&lt;/b&gt;&lt;/span&gt;&lt;span&gt;RSI 14&lt;b&gt;${rsiText}&lt;/b&gt;&lt;/span&gt;&lt;span&gt;BTC 24H&lt;b&gt;${btcText(item.btcChg24)}&lt;/b&gt;&lt;/span&gt;&lt;/div&gt;
-    &lt;div class=&quot;price-line&quot;&gt;Respons harga: &lt;b&gt;${[...new Set(V8_TFS.filter(tf =&gt; d.tfAnalysis[tf].valid).map(tf =&gt; d.tfAnalysis[tf].response))].join(&quot; / &quot;)}&lt;/b&gt; · Update candle: &lt;b&gt;${new Date(d.tfAnalysis[d.strongestTf].time).toLocaleString(&quot;id-ID&quot;)}&lt;/b&gt;&lt;/div&gt;
-    &lt;div class=&quot;actions&quot;&gt;&lt;a class=&quot;btn-link&quot; href=&quot;${ind}&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;Buka Indodax ↗&lt;/a&gt;&lt;a class=&quot;btn-link&quot; href=&quot;${tv}&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;Chart TV ↗&lt;/a&gt;&lt;/div&gt;&lt;/div&gt;`;
-  }).join(&quot;&quot;);
-  if (!visibleItems.length) el.innerHTML = &#39;&lt;div class=&quot;mode-note&quot;&gt;Tidak ada hasil untuk kategori yang dipilih.&lt;/div&gt;&#39;;
+    return `<div class="card ${cls}"><div><div class="row-top"><div class="pair">${item.symbol}/IDR</div><div class="badge ${cls}">${d.classification}</div></div>
+    <div class="price-line">Harga Indodax: <b>${formatPriceIDR(item.lastIdr)}</b> · 24H: <b>${item.chg24 === null ? "N/A" : item.chg24.toFixed(2) + "%"}</b></div>
+    <div class="tags"><span class="tag accum">V8 SCORE ${d.score}/100</span><span class="tag ok">Ledakan: ${trigger}</span><span class="tag src">Candle: ${sources}</span>${parityTag}${est ? '<span class="tag warn">Turnover IDR estimasi dari volume × harga</span>' : '<span class="tag ok">Quote turnover tersedia</span>'}</div>
+    </div><div class="metrics">${tfRows}<span>Vol 24H Indodax<b>${formatIDR(item.volIdr)}</b></span><span>RSI 14<b>${rsiText}</b></span><span>BTC 24H<b>${btcText(item.btcChg24)}</b></span></div>
+    <div class="price-line">Respons harga: <b>${[...new Set(V8_TFS.filter(tf => d.tfAnalysis[tf].valid).map(tf => d.tfAnalysis[tf].response))].join(" / ")}</b> · Update candle: <b>${new Date(d.tfAnalysis[d.strongestTf].time).toLocaleString("id-ID")}</b></div>
+    <div class="actions"><a class="btn-link" href="${ind}" target="_blank" rel="noopener">Buka Indodax ↗</a><a class="btn-link" href="${tv}" target="_blank" rel="noopener">Chart TV ↗</a></div></div>`;
+  }).join("");
+  if (!visibleItems.length) el.innerHTML = '<div class="mode-note">Tidak ada hasil untuk kategori yang dipilih.</div>';
 }
 
 function applyV8ResultFilter() { renderV8Results(v8LastResults); }
 
 function exportV8Csv() {
-  const rows = [[&quot;Symbol&quot;,&quot;Classification&quot;,&quot;Score&quot;,&quot;Price IDR&quot;,&quot;Parity %&quot;,&quot;RSI 15m&quot;,&quot;RSI 1h&quot;,&quot;15m RVOL&quot;,&quot;1h RVOL&quot;,&quot;4h RVOL&quot;,&quot;1d RVOL&quot;,&quot;15m Turnover IDR&quot;,&quot;1h Turnover IDR&quot;,&quot;4h Turnover IDR&quot;,&quot;1d Turnover IDR&quot;]];
-  const cleanCell = (v) =&gt; (v === null || v === undefined || (typeof v === &quot;number&quot; &amp;&amp; !Number.isFinite(v))) ? &quot;&quot; : v;
+  const rows = [["Symbol","Classification","Score","Price IDR","Parity %","RSI 15m","RSI 1h","15m RVOL","1h RVOL","4h RVOL","1d RVOL","15m Turnover IDR","1h Turnover IDR","4h Turnover IDR","1d Turnover IDR"]];
+  const cleanCell = (v) => (v === null || v === undefined || (typeof v === "number" && !Number.isFinite(v))) ? "" : v;
   for (const x of v8LastResults) {
     const a = x.v8.tfAnalysis;
     rows.push([
       x.symbol, x.v8.classification, x.v8.score, x.lastIdr, x.priceParityPct, x.rsi15m, x.rsi1h,
-      ...V8_TFS.map(t =&gt; a[t].valid ? a[t].rvol : &quot;&quot;),
-      ...V8_TFS.map(t =&gt; a[t].valid ? a[t].turnover : &quot;&quot;)
+      ...V8_TFS.map(t => a[t].valid ? a[t].rvol : ""),
+      ...V8_TFS.map(t => a[t].valid ? a[t].turnover : "")
     ].map(cleanCell));
   }
-  const csv = rows.map(r =&gt; r.map(v =&gt; &#39;&quot;&#39; + String(v).replace(/&quot;/g, &#39;&quot;&quot;&#39;) + &#39;&quot;&#39;).join(&quot;,&quot;)).join(&quot;\r\n&quot;);
-  const blob = new Blob([&quot;\uFEFF&quot; + csv], { type: &quot;text/csv;charset=utf-8&quot; });
+  const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(",")).join("\r\n");
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
-  const a = document.createElement(&quot;a&quot;);
+  const a = document.createElement("a");
   a.href = url;
-  a.download = &quot;indodax-v8.4-scan.csv&quot;;
+  a.download = "indodax-v8.4-scan.csv";
   a.click();
   URL.revokeObjectURL(url);
 }
@@ -1842,32 +1842,32 @@ function exportV8Csv() {
 function stopScan() { if (window.__scanAbortController) window.__scanAbortController.abort(); }
 
 async function startScanV8() {
-  const btn = document.getElementById(&quot;scanBtn&quot;), stopBtn = document.getElementById(&quot;stopBtn&quot;), status = document.getElementById(&quot;status&quot;), results = document.getElementById(&quot;results&quot;);
-  const progress = document.getElementById(&quot;scanProgress&quot;);
-  const minVolM = parseFloat(document.getElementById(&quot;minVol&quot;).value) || 0, minVolIdr = minVolM * 1e9;
-  const minChg = parseFloat(document.getElementById(&quot;minChg&quot;).value), maxChg = parseFloat(document.getElementById(&quot;maxChg&quot;).value);
-  const minTurn = Math.max(0, parseFloat(document.getElementById(&quot;v8MinTurn&quot;).value) || 0) * 1e6;
-  const delay = Math.max(100, parseInt(document.getElementById(&quot;scanDelay&quot;)?.value, 10) || 300);
-  const maxCandidates = Math.min(200, Math.max(5, parseInt(document.getElementById(&quot;maxCandidates&quot;)?.value, 10) || 40));
+  const btn = document.getElementById("scanBtn"), stopBtn = document.getElementById("stopBtn"), status = document.getElementById("status"), results = document.getElementById("results");
+  const progress = document.getElementById("scanProgress");
+  const minVolM = parseFloat(document.getElementById("minVol").value) || 0, minVolIdr = minVolM * 1e9;
+  const minChg = parseFloat(document.getElementById("minChg").value), maxChg = parseFloat(document.getElementById("maxChg").value);
+  const minTurn = Math.max(0, parseFloat(document.getElementById("v8MinTurn").value) || 0) * 1e6;
+  const delay = Math.max(100, parseInt(document.getElementById("scanDelay")?.value, 10) || 300);
+  const maxCandidates = Math.min(200, Math.max(5, parseInt(document.getElementById("maxCandidates")?.value, 10) || 40));
 
   window.__scanAbortController = new AbortController();
   scanRunning = true;
   btn.disabled = true;
   stopBtn.disabled = false;
-  results.innerHTML = &quot;&quot;;
-  progress.style.width = &quot;0%&quot;;
+  results.innerHTML = "";
+  progress.style.width = "0%";
 
   try {
-    status.textContent = &quot;1/4 Mengambil ringkasan pasar Indodax, kurs live, &amp; daftar simbol Binance...&quot;;
+    status.textContent = "1/4 Mengambil ringkasan pasar Indodax, kurs live, & daftar simbol Binance...";
     const [nativeRes, binanceSet, cgSimple] = await Promise.all([
       fetchIndodaxNativeSummaries(),
       fetchBinanceUsdtSymbols(),
       fetchCoinGeckoSimpleRates()
     ]);
-    if (scanSignal()?.aborted) throw new Error(&quot;Scan dibatalkan pengguna.&quot;);
+    if (scanSignal()?.aborted) throw new Error("Scan dibatalkan pengguna.");
     let cgRes = null;
     if (!nativeRes) cgRes = await getAllIndodaxTickersVerified(status);
-    if (scanSignal()?.aborted) throw new Error(&quot;Scan dibatalkan pengguna.&quot;);
+    if (scanSignal()?.aborted) throw new Error("Scan dibatalkan pengguna.");
 
     const { markets, usdtIdrRate, usdtIdrRateLive, rateSource, btcChg24 } = buildUnifiedMarketList(nativeRes, cgRes, cgSimple);
     window.__v8UsdtIdr = usdtIdrRate;
@@ -1876,14 +1876,14 @@ async function startScanV8() {
     window.__v8BtcChg24 = btcChg24;
     updateRatePills(usdtIdrRate, rateSource, btcChg24, usdtIdrRateLive);
 
-    if (!markets.length) throw new Error(&quot;Daftar pasar Indodax gagal dimuat. Periksa koneksi, CORSPROXY, atau JSON manual.&quot;);
+    if (!markets.length) throw new Error("Daftar pasar Indodax gagal dimuat. Periksa koneksi, CORSPROXY, atau JSON manual.");
 
-    const filteredCandidates = markets.filter(m =&gt;
-      !STABLE_COINS.has(m.symbol) &amp;&amp;
-      !m.hasPriceAnomaly &amp;&amp;
-      m.volIdr &gt;= minVolIdr &amp;&amp;
-      (m.chg24 === null || ((isNaN(minChg) || m.chg24 &gt;= minChg) &amp;&amp; (isNaN(maxChg) || m.chg24 &lt;= maxChg)))
-    ).sort((a, b) =&gt; b.volIdr - a.volIdr);
+    const filteredCandidates = markets.filter(m =>
+      !STABLE_COINS.has(m.symbol) &&
+      !m.hasPriceAnomaly &&
+      m.volIdr >= minVolIdr &&
+      (m.chg24 === null || ((isNaN(minChg) || m.chg24 >= minChg) && (isNaN(maxChg) || m.chg24 <= maxChg)))
+    ).sort((a, b) => b.volIdr - a.volIdr);
     const candidates = filteredCandidates.slice(0, maxCandidates);
 
     if (!candidates.length) {
@@ -1896,29 +1896,29 @@ async function startScanV8() {
     const found = [];
     let nextIndex = 0, completed = 0;
 
-    const worker = async () =&gt; {
+    const worker = async () => {
       while (true) {
         if (scanSignal()?.aborted) return;
         const i = nextIndex++;
-        if (i &gt;= candidates.length) return;
+        if (i >= candidates.length) return;
         const coin = candidates[i];
         status.textContent = `2/4 Memindai ${completed}/${candidates.length} selesai · sedang: ${coin.symbol} · lolos: ${found.length}`;
-        const pairs = await Promise.all(V8_TFS.map(tf =&gt; getCandlesForTfV8(coin.symbol, tf, binanceSet)));
+        const pairs = await Promise.all(V8_TFS.map(tf => getCandlesForTfV8(coin.symbol, tf, binanceSet)));
         if (scanSignal()?.aborted) return;
         const tfData = {};
-        V8_TFS.forEach((tf, j) =&gt; tfData[tf] = pairs[j]);
-        const usedSources = [...new Set(V8_TFS.filter(tf =&gt; tfData[tf]).map(tf =&gt; tfData[tf].verifiedMeta.source))];
-        if (usedSources.length &lt;= 1) {
+        V8_TFS.forEach((tf, j) => tfData[tf] = pairs[j]);
+        const usedSources = [...new Set(V8_TFS.filter(tf => tfData[tf]).map(tf => tfData[tf].verifiedMeta.source))];
+        if (usedSources.length <= 1) {
           const v8 = v8ScoreAndClassify(tfData, btcChg24, minTurn);
           if (v8) {
-            const refTf = [&quot;15m&quot;, &quot;1h&quot;, &quot;4h&quot;, &quot;1d&quot;].find(tf =&gt; tfData[tf]);
+            const refTf = ["15m", "1h", "4h", "1d"].find(tf => tfData[tf]);
             const globalIdr = tfData[refTf].candles.slice(-1)[0].c * usdtIdrRate;
-            const priceParityPct = globalIdr &gt; 0 ? Math.abs((coin.lastIdr - globalIdr) / globalIdr) * 100 : null;
-            const c15 = tfData[&quot;15m&quot;]?.candles, c1h = tfData[&quot;1h&quot;]?.candles;
-            const rsi15m = c15 ? calcRSI(c15.map(x =&gt; x.c), 14) : null;
-            const rsi1h = c1h ? calcRSI(c1h.map(x =&gt; x.c), 14) : null;
-            if (priceParityPct === null || priceParityPct &gt; 3.5) {
-              v8.classification = &quot;VERIFY PRICE GAP — WATCH&quot;;
+            const priceParityPct = globalIdr > 0 ? Math.abs((coin.lastIdr - globalIdr) / globalIdr) * 100 : null;
+            const c15 = tfData["15m"]?.candles, c1h = tfData["1h"]?.candles;
+            const rsi15m = c15 ? calcRSI(c15.map(x => x.c), 14) : null;
+            const rsi1h = c1h ? calcRSI(c1h.map(x => x.c), 14) : null;
+            if (priceParityPct === null || priceParityPct > 3.5) {
+              v8.classification = "VERIFY PRICE GAP — WATCH";
               v8.score = Math.min(v8.score, 35);
               v8.sortScore = v8.score * 1000 + v8.maxRvol * 10 + Math.log10(1 + v8.maxTurn) - 50000;
             }
@@ -1932,17 +1932,17 @@ async function startScanV8() {
     };
 
     await Promise.all([worker(), worker()]);
-    if (scanSignal()?.aborted) throw new Error(&quot;Scan dibatalkan pengguna.&quot;);
+    if (scanSignal()?.aborted) throw new Error("Scan dibatalkan pengguna.");
 
-    found.sort((a, b) =&gt; b.v8.sortScore - a.v8.sortScore);
+    found.sort((a, b) => b.v8.sortScore - a.v8.sortScore);
     const fallbackNote = cgRes
-      ? (cgRes.isComplete ? &quot;Daftar fallback CoinGecko selesai dimuat.&quot; : &quot;PERINGATAN: daftar fallback CoinGecko tidak lengkap.&quot;)
-      : &quot;Daftar pasar dari Indodax Summaries.&quot;;
-    const gapCount = found.filter(x =&gt; x.priceParityPct === null || x.priceParityPct &gt; 3.5).length;
-    status.textContent = `✅ V8.4 selesai: ${found.length} kandidat dari ${candidates.length} teratas (dari ${filteredCandidates.length} lolos filter awal); ${gapCount} ditandai PRICE GAP CHECK. Kurs: ${rateSource}${usdtIdrRateLive ? &quot;&quot; : &quot; (PERINGATAN fallback)&quot;}. ${fallbackNote} 2 worker paralel · jeda ${delay} ms · batas kandidat ${maxCandidates}.`;
+      ? (cgRes.isComplete ? "Daftar fallback CoinGecko selesai dimuat." : "PERINGATAN: daftar fallback CoinGecko tidak lengkap.")
+      : "Daftar pasar dari Indodax Summaries.";
+    const gapCount = found.filter(x => x.priceParityPct === null || x.priceParityPct > 3.5).length;
+    status.textContent = `✅ V8.4 selesai: ${found.length} kandidat dari ${candidates.length} teratas (dari ${filteredCandidates.length} lolos filter awal); ${gapCount} ditandai PRICE GAP CHECK. Kurs: ${rateSource}${usdtIdrRateLive ? "" : " (PERINGATAN fallback)"}. ${fallbackNote} 2 worker paralel · jeda ${delay} ms · batas kandidat ${maxCandidates}.`;
     renderV8Results(found);
   } catch (e) {
-    status.textContent = (scanSignal()?.aborted ? &quot;⏹️ Scan dihentikan. &quot; : &quot;❌ Error V8.4: &quot;) + (e.message || &quot;Gangguan koneksi.&quot;);
+    status.textContent = (scanSignal()?.aborted ? "⏹️ Scan dihentikan. " : "❌ Error V8.4: ") + (e.message || "Gangguan koneksi.");
   } finally {
     scanRunning = false;
     btn.disabled = false;
@@ -1953,27 +1953,27 @@ async function startScanV8() {
 // =================== END V8.4 VOLUME-FIRST ENGINE ===================
 
 async function startScan() {
-  if (document.getElementById(&quot;tf&quot;).value === &quot;v8&quot;) return startScanV8();
-  const btn = document.getElementById(&quot;scanBtn&quot;);
-  const stopBtn = document.getElementById(&quot;stopBtn&quot;);
-  const statusEl = document.getElementById(&quot;status&quot;);
-  const resultsEl = document.getElementById(&quot;results&quot;);
-  const progress = document.getElementById(&quot;scanProgress&quot;);
+  if (document.getElementById("tf").value === "v8") return startScanV8();
+  const btn = document.getElementById("scanBtn");
+  const stopBtn = document.getElementById("stopBtn");
+  const statusEl = document.getElementById("status");
+  const resultsEl = document.getElementById("results");
+  const progress = document.getElementById("scanProgress");
 
-  const tfMode = document.getElementById(&quot;tf&quot;).value;
-  const rawTf = tfMode.replace(&quot;accum_&quot;, &quot;&quot;);
-  const minVolMiliar = parseFloat(document.getElementById(&quot;minVol&quot;).value) || 0;
+  const tfMode = document.getElementById("tf").value;
+  const rawTf = tfMode.replace("accum_", "");
+  const minVolMiliar = parseFloat(document.getElementById("minVol").value) || 0;
   const minVolIdr = minVolMiliar * 1e9;
-  const minChg = parseFloat(document.getElementById(&quot;minChg&quot;).value);
-  const maxChg = parseFloat(document.getElementById(&quot;maxChg&quot;).value);
+  const minChg = parseFloat(document.getElementById("minChg").value);
+  const maxChg = parseFloat(document.getElementById("maxChg").value);
 
   window.__scanAbortController = new AbortController();
   scanRunning = true;
   btn.disabled = true;
   stopBtn.disabled = false;
-  resultsEl.innerHTML = &quot;&quot;;
-  progress.style.width = &quot;0%&quot;;
-  statusEl.textContent = &quot;1/3 Mengambil data pasar Indodax, kurs live, &amp; daftar simbol referensi...&quot;;
+  resultsEl.innerHTML = "";
+  progress.style.width = "0%";
+  statusEl.textContent = "1/3 Mengambil data pasar Indodax, kurs live, & daftar simbol referensi...";
 
   try {
     const [nativeRes, binanceSet, cgSimple] = await Promise.all([
@@ -1981,11 +1981,11 @@ async function startScan() {
       fetchBinanceUsdtSymbols(),
       fetchCoinGeckoSimpleRates()
     ]);
-    if (scanSignal()?.aborted) throw new Error(&quot;Scan dibatalkan pengguna.&quot;);
+    if (scanSignal()?.aborted) throw new Error("Scan dibatalkan pengguna.");
 
     let cgRes = null;
     if (!nativeRes) cgRes = await getAllIndodaxTickersVerified(statusEl);
-    if (scanSignal()?.aborted) throw new Error(&quot;Scan dibatalkan pengguna.&quot;);
+    if (scanSignal()?.aborted) throw new Error("Scan dibatalkan pengguna.");
 
     const { markets, usdtIdrRate, usdtIdrRateLive, rateSource, btcChg24 } = buildUnifiedMarketList(nativeRes, cgRes, cgSimple);
     window.__v8UsdtIdr = usdtIdrRate;
@@ -1995,19 +1995,19 @@ async function startScan() {
     updateRatePills(usdtIdrRate, rateSource, btcChg24, usdtIdrRateLive);
 
     if (markets.length === 0) {
-      throw new Error(&quot;Gagal memuat daftar koin Indodax. Gunakan API Key CORSPROXY atau Paste JSON Manual.&quot;);
+      throw new Error("Gagal memuat daftar koin Indodax. Gunakan API Key CORSPROXY atau Paste JSON Manual.");
     }
 
-    const candidates = markets.filter(m =&gt; {
+    const candidates = markets.filter(m => {
       if (STABLE_COINS.has(m.symbol)) return false;
       if (m.hasPriceAnomaly) return false;
-      if (m.volIdr &lt; minVolIdr) return false;
+      if (m.volIdr < minVolIdr) return false;
       if (m.chg24 !== null) {
-        if (!isNaN(minChg) &amp;&amp; m.chg24 &lt; minChg) return false;
-        if (!isNaN(maxChg) &amp;&amp; m.chg24 &gt; maxChg) return false;
+        if (!isNaN(minChg) && m.chg24 < minChg) return false;
+        if (!isNaN(maxChg) && m.chg24 > maxChg) return false;
       }
       return true;
-    }).sort((a, b) =&gt; b.volIdr - a.volIdr);
+    }).sort((a, b) => b.volIdr - a.volIdr);
 
     if (candidates.length === 0) {
       statusEl.textContent = `Selesai: 0 dari ${markets.length} koin lolos filter awal volume/persentase.`;
@@ -2015,18 +2015,18 @@ async function startScan() {
       return;
     }
 
-    statusEl.textContent = `2/3 Menganalisis struktur candle &amp; pivot swing low pada ${candidates.length} kandidat...`;
+    statusEl.textContent = `2/3 Menganalisis struktur candle & pivot swing low pada ${candidates.length} kandidat...`;
 
     const verifiedMatches = [];
     const batchSize = 6;
-    for (let i = 0; i &lt; candidates.length; i += batchSize) {
-      if (scanSignal()?.aborted) throw new Error(&quot;Scan dibatalkan pengguna.&quot;);
+    for (let i = 0; i < candidates.length; i += batchSize) {
+      if (scanSignal()?.aborted) throw new Error("Scan dibatalkan pengguna.");
       const batch = candidates.slice(i, i + batchSize);
       const done = Math.min(i + batchSize, candidates.length);
-      statusEl.textContent = `2/3 Verifikasi candle &amp; indikator (${done}/${candidates.length} kandidat)...`;
+      statusEl.textContent = `2/3 Verifikasi candle & indikator (${done}/${candidates.length} kandidat)...`;
 
       const batchResults = await Promise.all(
-        batch.map(async (coin) =&gt; {
+        batch.map(async (coin) => {
           const candleBundle = await getMultiSourceCandles(coin.symbol, rawTf, binanceSet);
           if (!candleBundle) return null;
           return evaluateCoinTechnicals(coin, candleBundle, tfMode);
@@ -2040,11 +2040,11 @@ async function startScan() {
       await sleep(120);
     }
 
-    verifiedMatches.sort((a, b) =&gt; b.sortScore - a.sortScore);
+    verifiedMatches.sort((a, b) => b.sortScore - a.sortScore);
     statusEl.textContent = `✅ Selesai! Ditemukan ${verifiedMatches.length} koin terverifikasi dari ${candidates.length} kandidat (Total pasar: ${markets.length} koin).`;
     renderResults(verifiedMatches, usdtIdrRate);
   } catch (err) {
-    statusEl.textContent = (scanSignal()?.aborted ? &quot;⏹️ Scan dihentikan. &quot; : &quot;❌ Error: &quot;) + (err.message || &quot;Terjadi gangguan koneksi.&quot;);
+    statusEl.textContent = (scanSignal()?.aborted ? "⏹️ Scan dihentikan. " : "❌ Error: ") + (err.message || "Terjadi gangguan koneksi.");
   } finally {
     scanRunning = false;
     btn.disabled = false;
@@ -2052,6 +2052,6 @@ async function startScan() {
     window.__scanAbortController = null;
   }
 }
-&lt;/script&gt;
-&lt;/body&gt;
-&lt;/html&gt;
+</script>
+</body>
+</html>
