@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Indodax Volume-First Accumulation Screener V8.8</title>
+  <title>Indodax Volume-First Accumulation Screener V8.9</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -458,7 +458,7 @@
 
   <div class="header">
     <div>
-      <h1>Indodax Volume-First Accumulation Screener V8.8</h1>
+      <h1>Indodax Volume-First Accumulation Screener V8.9</h1>
       <div class="sub">V8 Volume-First &bull; IDR Turnover + RVOL &bull; Multi-Timeframe 15M / 1H / 4H / 1D</div>
     </div>
     <div class="pills">
@@ -525,7 +525,7 @@
     </div>
 
     <div class="adv-toggle" onclick="toggleAdvPanel()">
-      <span>⚙️ Pengaturan Kurs Manual, API Key CORSPROXY &amp; JSON Indodax</span>
+      <span>⚙️ Pengaturan Worker Cloudflare, Kurs Manual, CORSPROXY &amp; JSON</span>
       <span id="advArrow">▼ Tampilkan</span>
     </div>
 
@@ -539,6 +539,16 @@
           </span>
         </label>
         <input type="number" id="manualRateInput" placeholder="Kosongkan untuk auto-refresh (mis. 16800)" min="1000" step="10" />
+      </div>
+      <div class="control-group full-width">
+        <label>
+          <span>URL Cloudflare Worker Proxy Pribadi (Opsional — Prioritas Utama)</span>
+          <span class="mini-group">
+            <button type="button" class="btn-mini" onclick="saveCfWorkerUrl()">Simpan</button>
+            <button type="button" class="btn-mini" onclick="clearCfWorkerUrl()">Hapus</button>
+          </span>
+        </label>
+        <input type="url" id="cfWorkerUrl" placeholder="https://namaworker.akunmu.workers.dev (tersimpan otomatis)" />
       </div>
       <div class="control-group">
         <label>
@@ -596,8 +606,8 @@
     <button type="button" onclick="exportV8Csv()">Ekspor CSV</button>
   </div>
   <div class="progress-wrap"><div id="scanProgress" class="progress-bar"></div></div>
-  <div id="status">V8.8 siap: RVOL turnover IDR ≥ 2x, 20 candle pembanding, candle tertutup, sumber exchange konsisten.</div>
-  <div class="sub" style="margin:0 0 10px;line-height:1.5">Catatan V8.8: kurs USDT/IDR &amp; BTC 24H dimuat otomatis saat halaman dibuka dan diperbarui tiap 60 detik (prioritas: Manual Override → Indodax Ticker → CoinGecko Simple Price; bila gagal, pemindaian ditahan sampai kurs manual diisi). Candle berasal dari market global USDT (bukan turnover candle Indodax). Bila sumber exchange antar-TF berbeda, dipilih sumber mayoritas (prioritas Binance) dan TF yang berbeda dilewati agar tetap konsisten. Cache memori: candle 60 dtk, order book 45 dtk, simbol Binance 5 mnt. Kandidat lolos dicek <i>spread</i> &amp; <i>depth</i> top-5 Indodax (jika tersedia) serta <i>Taker Buy Ratio</i> Binance.</div>
+  <div id="status">V8.9 siap: RVOL turnover IDR ≥ 2x, 20 candle pembanding, candle tertutup, sumber exchange konsisten.</div>
+  <div class="sub" style="margin:0 0 10px;line-height:1.5">Catatan V8.9: kurs USDT/IDR &amp; BTC 24H dimuat otomatis saat halaman dibuka dan diperbarui tiap 60 detik (prioritas: Manual Override → Indodax Ticker → CoinGecko Simple Price; bila gagal, pemindaian ditahan sampai kurs manual diisi). Candle berasal dari market global USDT (bukan turnover candle Indodax). Bila sumber exchange antar-TF berbeda, dipilih sumber mayoritas (prioritas Binance) dan TF yang berbeda dilewati agar tetap konsisten. Cache memori: candle 60 dtk, order book 45 dtk, simbol Binance 5 mnt. Kandidat lolos dicek <i>spread</i> &amp; <i>depth</i> top-5 Indodax (jika tersedia) serta <i>Taker Buy Ratio</i> Binance.</div>
   <div id="results" class="grid"></div>
 
 <script>
@@ -605,6 +615,7 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 const STABLE_COINS = new Set(["USDT","USDC","TUSD","BUSD","DAI","IDRX","BIDR","INDR","NEORPNEW","AUSD","OKUSD","USAT","USDX","IDX","IDT"]);
 const V8_TFS = ["15m", "1h", "4h", "1d"];
 const LS_CORS_KEY = "indodax_screener_corsproxy_key";
+const LS_CF_WORKER_KEY = "indodax_screener_cf_worker_url";
 const LS_MANUAL_RATE_KEY = "indodax_screener_manual_rate";
 const AUTO_RATE_REFRESH_MS = 60000;
 const RATE_MAX_AGE_MS = 600000; // 10 menit
@@ -678,6 +689,8 @@ window.addEventListener("DOMContentLoaded", () => {
   try {
     const savedKey = localStorage.getItem(LS_CORS_KEY);
     if (savedKey) document.getElementById("corsKey").value = savedKey;
+    const savedWorker = localStorage.getItem(LS_CF_WORKER_KEY);
+    if (savedWorker) document.getElementById("cfWorkerUrl").value = savedWorker;
     const savedRate = localStorage.getItem(LS_MANUAL_RATE_KEY);
     if (savedRate && parseFloat(savedRate) >= 1000) {
       document.getElementById("manualRateInput").value = savedRate;
@@ -747,6 +760,50 @@ function clearManualJson() {
   document.getElementById("marketSourceMode").value = "auto";
 }
 
+function getCleanCfWorkerUrl() {
+  const raw = (document.getElementById("cfWorkerUrl")?.value || "").trim().replace(/\/+$/, "");
+  if (!raw) return "";
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return "";
+    return u.origin + u.pathname.replace(/\/+$/, "");
+  } catch (e) {
+    return "";
+  }
+}
+
+function buildCfWorkerProxyUrl(targetUrl) {
+  const base = getCleanCfWorkerUrl();
+  if (!base) return "";
+  return `${base}/?url=${encodeURIComponent(targetUrl)}`;
+}
+
+function saveCfWorkerUrl() {
+  const clean = getCleanCfWorkerUrl();
+  const st = document.getElementById("status");
+  const inp = document.getElementById("cfWorkerUrl");
+  if ((inp?.value || "").trim() && !clean) {
+    st.textContent = "⚠️ Format URL Cloudflare Worker tidak valid (harus diawali https://).";
+    return;
+  }
+  try {
+    if (clean) localStorage.setItem(LS_CF_WORKER_KEY, clean);
+    else localStorage.removeItem(LS_CF_WORKER_KEY);
+  } catch (e) {}
+  if (inp) inp.value = clean;
+  st.textContent = clean
+    ? `✅ Cloudflare Worker disimpan (${clean}). Mencoba memuat kurs live...`
+    : "ℹ️ URL Cloudflare Worker dikosongkan.";
+  if (clean) refreshLiveRates(true);
+}
+
+function clearCfWorkerUrl() {
+  const inp = document.getElementById("cfWorkerUrl");
+  if (inp) inp.value = "";
+  try { localStorage.removeItem(LS_CF_WORKER_KEY); } catch (e) {}
+  document.getElementById("status").textContent = "ℹ️ URL Cloudflare Worker dihapus.";
+}
+
 function buildCorsProxyUrl(targetUrl) {
   const key = (document.getElementById("corsKey")?.value || "").trim();
   if (key) {
@@ -788,6 +845,12 @@ async function fetchCoinGeckoSimpleRates() {
 
 async function fetchIndodaxUsdtTickerDirectOrProxy() {
   const target = "https://indodax.com/api/ticker/usdtidr";
+  const cfUrl = buildCfWorkerProxyUrl(target);
+  if (cfUrl) {
+    const cfRes = await fetchWithSignal(cfUrl, 4000, null);
+    const cfLast = parseFloat(cfRes?.ticker?.last);
+    if (Number.isFinite(cfLast) && cfLast >= 1000) return cfLast;
+  }
   const direct = await fetchWithSignal(target, 2200, null);
   const directLast = parseFloat(direct?.ticker?.last);
   if (Number.isFinite(directLast) && directLast >= 1000) return directLast;
@@ -1274,6 +1337,11 @@ async function fetchWithSignal(url, timeoutMs, externalSignal) {
 async function fetchViaProxyRace(targetUrl, timeoutMs, externalSignal) {
   externalSignal = externalSignal || scanSignal();
   if (externalSignal && externalSignal.aborted) return null;
+  const cfUrl = buildCfWorkerProxyUrl(targetUrl);
+  if (cfUrl) {
+    const cfData = await fetchWithSignal(cfUrl, timeoutMs + 1000, externalSignal);
+    if (Array.isArray(cfData) && cfData.length >= 25) return cfData;
+  }
   const p1 = buildCorsProxyUrl(targetUrl);
   const p2 = "https://api.allorigins.win/raw?url=" + encodeURIComponent(targetUrl);
 
@@ -1326,6 +1394,13 @@ async function fetchIndodaxNativeSummaries() {
   }
 
   const target = "https://indodax.com/api/summaries";
+  const cfUrl = buildCfWorkerProxyUrl(target);
+  if (cfUrl) {
+    const cfData = await fetchWithSignal(cfUrl, 6000, scanSignal());
+    if (cfData && cfData.tickers && typeof cfData.tickers === "object") {
+      return { data: cfData, isManual: false, viaWorker: true };
+    }
+  }
   const p1 = buildCorsProxyUrl(target);
   const p2 = "https://api.allorigins.win/raw?url=" + encodeURIComponent(target);
   const ctrl = new AbortController();
@@ -1730,7 +1805,7 @@ function renderResults(items, usdtIdrRate) {
   }).join("");
 }
 
-// ===================== V8.8 VOLUME-FIRST ENGINE =====================
+// ===================== V8.9 VOLUME-FIRST ENGINE =====================
 
 
 async function fetchIndodaxOrderBookDepth(pairKey) {
@@ -1759,6 +1834,12 @@ async function fetchIndodaxOrderBookDepth(pairKey) {
     return { bestBid, bestAsk, spreadPct, bidTop5Idr, askTop5Idr };
   };
 
+  const cfUrl = buildCfWorkerProxyUrl(target);
+  if (cfUrl) {
+    const cfData = await fetchWithSignal(cfUrl, 3800, null);
+    const parsedCf = parseDepth(cfData);
+    if (parsedCf) { cacheSet(obCacheKey, parsedCf); return parsedCf; }
+  }
   const direct = await fetchWithSignal(target, 1800, null);
   const parsedDirect = parseDepth(direct);
   if (parsedDirect) { cacheSet(obCacheKey, parsedDirect); return parsedDirect; }
@@ -2033,7 +2114,7 @@ function exportV8Csv() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "indodax-v8.8-scan.csv";
+  a.download = "indodax-v8.9-scan.csv";
   a.click();
   URL.revokeObjectURL(url);
 }
@@ -2173,10 +2254,10 @@ async function startScanV8() {
       ? (cgRes.isComplete ? "Daftar fallback CoinGecko selesai dimuat." : "PERINGATAN: daftar fallback CoinGecko tidak lengkap.")
       : "Daftar pasar dari Indodax Summaries.";
     const gapCount = found.filter(x => x.priceParityPct === null || x.priceParityPct > 3.5).length;
-    status.textContent = `✅ V8.8 selesai: ${found.length} kandidat dari ${candidates.length} teratas (dari ${filteredCandidates.length} lolos filter awal); ${gapCount} ditandai PRICE GAP CHECK. Kurs: ${rateSource}${usdtIdrRateLive ? "" : " (PERINGATAN fallback)"}. ${fallbackNote} 2 worker paralel · jeda ${delay} ms · batas kandidat ${maxCandidates}.`;
+    status.textContent = `✅ V8.9 selesai: ${found.length} kandidat dari ${candidates.length} teratas (dari ${filteredCandidates.length} lolos filter awal); ${gapCount} ditandai PRICE GAP CHECK. Kurs: ${rateSource}${usdtIdrRateLive ? "" : " (PERINGATAN fallback)"}. ${fallbackNote} 2 worker paralel · jeda ${delay} ms · batas kandidat ${maxCandidates}.`;
     renderV8Results(found);
   } catch (e) {
-    status.textContent = (scanSignal()?.aborted ? "⏹️ Scan dihentikan. " : "❌ Error V8.8: ") + (e.message || "Gangguan koneksi.");
+    status.textContent = (scanSignal()?.aborted ? "⏹️ Scan dihentikan. " : "❌ Error V8.9: ") + (e.message || "Gangguan koneksi.");
   } finally {
     scanRunning = false;
     btn.disabled = false;
@@ -2184,7 +2265,7 @@ async function startScanV8() {
     window.__scanAbortController = null;
   }
 }
-// =================== END V8.8 VOLUME-FIRST ENGINE ===================
+// =================== END V8.9 VOLUME-FIRST ENGINE ===================
 
 
 // ===================== RADAR LONJAKAN LOKAL INDODAX (MANUAL) =====================
@@ -2248,6 +2329,12 @@ async function fetchIndodaxTradesSummary(pairKey) {
     };
   };
 
+  const cfUrl = buildCfWorkerProxyUrl(target);
+  if (cfUrl) {
+    const cfData = await fetchWithSignal(cfUrl, 3800, null);
+    const parsedCf = parseTrades(cfData);
+    if (parsedCf) return parsedCf;
+  }
   const direct = await fetchWithSignal(target, 1800, null);
   const pd = parseTrades(direct);
   if (pd) return pd;
