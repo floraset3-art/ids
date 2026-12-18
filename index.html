@@ -1,9 +1,10 @@
+```html
 <!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Indodax Volume-First Accumulation Screener V8.4</title>
+  <title>Indodax Volume-First Accumulation Screener V8.5</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -458,7 +459,7 @@
 
   <div class="header">
     <div>
-      <h1>Indodax Volume-First Accumulation Screener V8.4</h1>
+      <h1>Indodax Volume-First Accumulation Screener V8.5</h1>
       <div class="sub">V8 Volume-First &bull; IDR Turnover + RVOL &bull; Multi-Timeframe 15M / 1H / 4H / 1D</div>
     </div>
     <div class="pills">
@@ -505,6 +506,15 @@
     <div class="control-group">
       <label>Max. Kenaikan 24H (%)</label>
       <input type="number" id="maxChg" value="8.0" step="1" />
+    </div>
+
+    <div class="control-group full-width" id="candidateSortGroup">
+      <label for="candidateSort">Urutan Prioritas Kandidat (sebelum dipotong Maks. Kandidat)</label>
+      <select id="candidateSort">
+        <option value="top_vol" selected>💧 Top Volume 24H (Paling Likuid Dulu)</option>
+        <option value="early_small">🌱 Small/Mid Cap (Vol Terkecil Dulu — Cari Early Mover)</option>
+        <option value="flat_base">😴 Harga Paling Flat / Konsolidasi (Dekat 0%)</option>
+      </select>
     </div>
 
     <div class="adv-toggle" onclick="toggleAdvPanel()">
@@ -579,8 +589,8 @@
     <button type="button" onclick="exportV8Csv()">Ekspor CSV</button>
   </div>
   <div class="progress-wrap"><div id="scanProgress" class="progress-bar"></div></div>
-  <div id="status">V8.4 siap: RVOL turnover IDR ≥ 2x, 20 candle pembanding, candle tertutup, sumber exchange konsisten.</div>
-  <div class="sub" style="margin:0 0 10px;line-height:1.5">Catatan V8.4: kurs USDT/IDR &amp; BTC 24H dimuat otomatis saat halaman dibuka dan diperbarui tiap 60 detik (prioritas: Manual Override → Indodax Ticker → CoinGecko Simple Price → fallback Rp16.500). Candle berasal dari market global USDT (bukan turnover candle Indodax). Konfirmasi multi-TF dengan sumber exchange berbeda ditolak.</div>
+  <div id="status">V8.5 siap: RVOL turnover IDR ≥ 2x, 20 candle pembanding, candle tertutup, sumber exchange konsisten.</div>
+  <div class="sub" style="margin:0 0 10px;line-height:1.5">Catatan V8.5: kurs USDT/IDR &amp; BTC 24H dimuat otomatis saat halaman dibuka dan diperbarui tiap 60 detik (prioritas: Manual Override → Indodax Ticker → CoinGecko Simple Price → fallback Rp16.500). Candle berasal dari market global USDT (bukan turnover candle Indodax). Konfirmasi multi-TF dengan sumber exchange berbeda ditolak. Kandidat lolos dicek <i>spread</i> &amp; <i>depth</i> top-5 Indodax (jika tersedia) serta <i>Taker Buy Ratio</i> Binance.</div>
   <div id="results" class="grid"></div>
 
 <script>
@@ -1667,7 +1677,77 @@ function renderResults(items, usdtIdrRate) {
   }).join("");
 }
 
-// ===================== V8.4 VOLUME-FIRST ENGINE =====================
+// ===================== V8.5 VOLUME-FIRST ENGINE =====================
+
+
+async function fetchIndodaxOrderBookDepth(pairKey) {
+  if (!pairKey) return null;
+  const cleanPair = String(pairKey).toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (!cleanPair.endsWith("idr")) return null;
+  const target = `https://indodax.com/api/depth/${cleanPair}`;
+
+  const parseDepth = (d) => {
+    if (!d || !Array.isArray(d.buy) || !Array.isArray(d.sell) || !d.buy.length || !d.sell.length) return null;
+    const bestBid = parseFloat(d.buy[0][0]);
+    const bestAsk = parseFloat(d.sell[0][0]);
+    if (!Number.isFinite(bestBid) || !Number.isFinite(bestAsk) || bestBid <= 0 || bestAsk <= 0 || bestAsk < bestBid) return null;
+    const spreadPct = ((bestAsk - bestBid) / bestAsk) * 100;
+    const bidTop5Idr = d.buy.slice(0, 5).reduce((acc, row) => {
+      const p = parseFloat(row[0]), amt = parseFloat(row[1]);
+      return acc + (Number.isFinite(p) && Number.isFinite(amt) ? p * amt : 0);
+    }, 0);
+    const askTop5Idr = d.sell.slice(0, 5).reduce((acc, row) => {
+      const p = parseFloat(row[0]), amt = parseFloat(row[1]);
+      return acc + (Number.isFinite(p) && Number.isFinite(amt) ? p * amt : 0);
+    }, 0);
+    return { bestBid, bestAsk, spreadPct, bidTop5Idr, askTop5Idr };
+  };
+
+  const direct = await fetchWithSignal(target, 1800, null);
+  const parsedDirect = parseDepth(direct);
+  if (parsedDirect) return parsedDirect;
+
+  const p1 = buildCorsProxyUrl(target);
+  const p2 = "https://api.allorigins.win/raw?url=" + encodeURIComponent(target);
+  const ctrl = new AbortController();
+  const parentSignal = scanSignal();
+  const abortParent = () => ctrl.abort();
+  if (parentSignal) {
+    if (parentSignal.aborted) return null;
+    parentSignal.addEventListener("abort", abortParent, { once: true });
+  }
+  const tryOne = async (u) => {
+    const data = await fetchWithSignal(u, 3000, ctrl.signal);
+    const parsed = parseDepth(data);
+    if (parsed) return parsed;
+    throw new Error("Invalid depth");
+  };
+  try {
+    const res = await Promise.any([tryOne(p1), tryOne(p2)]);
+    ctrl.abort();
+    return res;
+  } catch (e) {
+    ctrl.abort();
+    return null;
+  } finally {
+    if (parentSignal) parentSignal.removeEventListener("abort", abortParent);
+  }
+}
+
+function sortCandidatesByMode(list, mode) {
+  const arr = list.slice();
+  if (mode === "early_small") {
+    return arr.sort((a, b) => a.volIdr - b.volIdr);
+  }
+  if (mode === "flat_base") {
+    return arr.sort((a, b) => {
+      const da = a.chg24 === null ? 999 : Math.abs(a.chg24);
+      const db = b.chg24 === null ? 999 : Math.abs(b.chg24);
+      return da !== db ? da - db : b.volIdr - a.volIdr;
+    });
+  }
+  return arr.sort((a, b) => b.volIdr - a.volIdr);
+}
 
 async function getCandlesForTfV8(symbol, rawTf, binanceSet) {
   const bundle = await getMultiSourceCandles(symbol, rawTf, binanceSet);
@@ -1713,12 +1793,30 @@ function v8AnalyzeTimeframe(data) {
   const closePos = (last.c - last.l) / range;
   const held = last.c >= priorLow * 0.995;
   const breakout = last.c > priorHigh;
+  const hasLastTaker = (typeof last.tbv === "number" && last.tbv >= 0 && last.v > 0);
+  const takerBuyPct = hasLastTaker ? (last.tbv / last.v) * 100 : null;
+  const last5 = c.slice(-5);
+  const has5Taker = last5.length === 5 && last5.every(x => typeof x.tbv === "number" && x.tbv >= 0 && x.v > 0);
+  let takerBuyPct5 = null;
+  if (has5Taker) {
+    const sumV5 = last5.reduce((acc, x) => acc + x.v, 0);
+    const sumTbv5 = last5.reduce((acc, x) => acc + x.tbv, 0);
+    takerBuyPct5 = sumV5 > 0 ? (sumTbv5 / sumV5) * 100 : null;
+  }
+
   const spike = data.rvol >= 2;
   let response = "NORMAL";
   if (spike && data.priceChangePct >= 0.6 && closePos >= 0.60) response = "BUY PRESSURE";
   else if (spike && data.priceChangePct <= -1.0 && closePos < 0.45) response = "SELL PRESSURE";
   else if (spike && held && Math.abs(data.priceChangePct) < 0.8) response = "POSSIBLE ABSORPTION";
   else if (spike && breakout) response = "BUY PRESSURE";
+
+  if (spike && takerBuyPct !== null) {
+    if (takerBuyPct <= 40 && data.priceChangePct <= -0.3) response = "SELL PRESSURE";
+    else if (takerBuyPct >= 55 && held && Math.abs(data.priceChangePct) < 0.8) response = "POSSIBLE ABSORPTION";
+    else if (takerBuyPct >= 55 && data.priceChangePct >= 0.4 && closePos >= 0.55) response = "BUY PRESSURE";
+  }
+
   const extended = data.priceChangePct > 8 || (extensionLow > 0 && (last.c / extensionLow - 1) * 100 > 25);
   const swing = detectSeparatedSwingHigherLow(c, Math.min(60, c.length), 2, 2);
   const obv = calcOBVCalibrated(c, 14);
@@ -1728,7 +1826,7 @@ function v8AnalyzeTimeframe(data) {
     rvol: data.rvol, turnover: data.lastTurnoverIdr,
     priceChangePct: data.priceChangePct, source: data.verifiedMeta.source,
     time: data.lastTime, estimated: data.turnoverEstimated,
-    lastClose: last.c, priorLow
+    lastClose: last.c, priorLow, takerBuyPct, takerBuyPct5
   };
 }
 
@@ -1744,7 +1842,14 @@ function v8ScoreAndClassify(tfData, btcChg24, minTurnover) {
   const maxRvol = explosions.length ? Math.max(...explosions.map(tf => a[tf].rvol)) : 0;
   const volumeScore = Math.min(40, (explosions.length ? 22 : 0) + Math.min(18, Math.max(0, (maxRvol - 2) * 5)) + Math.min(8, meaningful.length * 2));
   const mtfScore = Math.min(20, explosions.length * 7 + triggerTfs.filter(tf => a[tf].valid && a[tf].rvol >= 1.3).length * 2);
-  const responseScore = Math.max(0, Math.min(20, triggerTfs.filter(tf => a[tf].valid).reduce((n, tf) => n + (a[tf].response === "BUY PRESSURE" ? 6 : a[tf].response === "POSSIBLE ABSORPTION" ? 5 : a[tf].response === "SELL PRESSURE" ? -8 : 0), 0)));
+  const responseScore = Math.max(0, Math.min(20, triggerTfs.filter(tf => a[tf].valid).reduce((n, tf) => {
+    let pts = a[tf].response === "BUY PRESSURE" ? 6 : a[tf].response === "POSSIBLE ABSORPTION" ? 5 : a[tf].response === "SELL PRESSURE" ? -8 : 0;
+    if (a[tf].spike && a[tf].takerBuyPct !== null) {
+      if (a[tf].takerBuyPct >= 55 && a[tf].response !== "SELL PRESSURE") pts += 2;
+      else if (a[tf].takerBuyPct <= 40) pts -= 2;
+    }
+    return n + pts;
+  }, 0)));
   const structureScore = Math.min(15, triggerTfs.filter(tf => a[tf].valid).reduce((n, tf) => n + (a[tf].higherLow ? 5 : 0) + (a[tf].obvRising ? 3 : 0), 0));
   const btcScore = btcChg24 === null ? 2 : (btcChg24 > -2 ? 5 : btcChg24 > -5 ? 2 : 0);
   const score = Math.max(0, Math.min(100, Math.round(volumeScore + mtfScore + responseScore + structureScore + btcScore)));
@@ -1801,6 +1906,18 @@ function renderV8Results(items) {
       : parity > 3.5
         ? `<span class="tag warn">⚠ Selisih harga ${parity.toFixed(2)}% — risiko ticker collision/gap</span>`
         : `<span class="tag ok">Harga selaras ${parity.toFixed(2)}%</span>`;
+    const strongA = d.tfAnalysis[d.strongestTf];
+    const takerTag = (strongA && strongA.takerBuyPct !== null)
+      ? `<span class="tag ${strongA.takerBuyPct >= 55 ? "ok" : (strongA.takerBuyPct <= 40 ? "warn" : "")}">Taker Buy ${d.strongestTf.toUpperCase()}: ${strongA.takerBuyPct.toFixed(1)}%${strongA.takerBuyPct5 !== null ? ` (5b: ${strongA.takerBuyPct5.toFixed(0)}%)` : ""}</span>`
+      : "";
+    const ob = item.orderBook;
+    const obSpreadTag = !ob
+      ? '<span class="tag src">Spread OB: tidak tersedia</span>'
+      : ob.spreadPct <= 1.0
+        ? `<span class="tag ok">Spread OB: ${ob.spreadPct.toFixed(2)}%</span>`
+        : ob.spreadPct <= 2.5
+          ? `<span class="tag src">Spread OB: ${ob.spreadPct.toFixed(2)}%</span>`
+          : `<span class="tag warn">⚠ Spread Lebar: ${ob.spreadPct.toFixed(2)}%</span>`;
     const rsiText = item.rsi15m == null ? (item.rsi1h == null ? 'N/A' : item.rsi1h.toFixed(1) + ' (1H)') : item.rsi15m.toFixed(1) + ' (15M)';
     const ind = `https://indodax.com/market/${item.symbol}IDR`;
     const primarySource = V8_TFS.map(tf => d.tfAnalysis[tf]).find(x => x.valid)?.source || "Binance";
@@ -1808,8 +1925,8 @@ function renderV8Results(items) {
     const tv = `https://www.tradingview.com/chart/?symbol=${tvExchange}:${item.symbol}USDT`;
     return `<div class="card ${cls}"><div><div class="row-top"><div class="pair">${item.symbol}/IDR</div><div class="badge ${cls}">${d.classification}</div></div>
     <div class="price-line">Harga Indodax: <b>${formatPriceIDR(item.lastIdr)}</b> · 24H: <b>${item.chg24 === null ? "N/A" : item.chg24.toFixed(2) + "%"}</b></div>
-    <div class="tags"><span class="tag accum">V8 SCORE ${d.score}/100</span><span class="tag ok">Ledakan: ${trigger}</span><span class="tag src">Candle: ${sources}</span>${parityTag}${est ? '<span class="tag warn">Turnover IDR estimasi dari volume × harga</span>' : '<span class="tag ok">Quote turnover tersedia</span>'}</div>
-    </div><div class="metrics">${tfRows}<span>Vol 24H Indodax<b>${formatIDR(item.volIdr)}</b></span><span>RSI 14<b>${rsiText}</b></span><span>BTC 24H<b>${btcText(item.btcChg24)}</b></span></div>
+    <div class="tags"><span class="tag accum">V8 SCORE ${d.score}/100</span><span class="tag ok">Ledakan: ${trigger}</span><span class="tag src">Candle: ${sources}</span>${parityTag}${takerTag}${obSpreadTag}${est ? '<span class="tag warn">Turnover IDR estimasi dari volume × harga</span>' : '<span class="tag ok">Quote turnover tersedia</span>'}</div>
+    </div><div class="metrics">${tfRows}<span>Vol 24H Indodax<b>${formatIDR(item.volIdr)}</b></span><span>RSI 14<b>${rsiText}</b></span><span>Depth Top-5 B/A<b>${ob ? `${formatIDR(ob.bidTop5Idr)} / ${formatIDR(ob.askTop5Idr)}` : "N/A"}</b></span><span>BTC 24H<b>${btcText(item.btcChg24)}</b></span></div>
     <div class="price-line">Respons harga: <b>${[...new Set(V8_TFS.filter(tf => d.tfAnalysis[tf].valid).map(tf => d.tfAnalysis[tf].response))].join(" / ")}</b> · Update candle: <b>${new Date(d.tfAnalysis[d.strongestTf].time).toLocaleString("id-ID")}</b></div>
     <div class="actions"><a class="btn-link" href="${ind}" target="_blank" rel="noopener">Buka Indodax ↗</a><a class="btn-link" href="${tv}" target="_blank" rel="noopener">Chart TV ↗</a></div></div>`;
   }).join("");
@@ -1819,12 +1936,17 @@ function renderV8Results(items) {
 function applyV8ResultFilter() { renderV8Results(v8LastResults); }
 
 function exportV8Csv() {
-  const rows = [["Symbol","Classification","Score","Price IDR","Parity %","RSI 15m","RSI 1h","15m RVOL","1h RVOL","4h RVOL","1d RVOL","15m Turnover IDR","1h Turnover IDR","4h Turnover IDR","1d Turnover IDR"]];
+  const rows = [["Symbol","Classification","Score","Price IDR","Parity %","Spread OB %","Bid Top5 IDR","Ask Top5 IDR","Strongest Taker Buy %","RSI 15m","RSI 1h","15m RVOL","1h RVOL","4h RVOL","1d RVOL","15m Turnover IDR","1h Turnover IDR","4h Turnover IDR","1d Turnover IDR"]];
   const cleanCell = (v) => (v === null || v === undefined || (typeof v === "number" && !Number.isFinite(v))) ? "" : v;
   for (const x of v8LastResults) {
     const a = x.v8.tfAnalysis;
     rows.push([
-      x.symbol, x.v8.classification, x.v8.score, x.lastIdr, x.priceParityPct, x.rsi15m, x.rsi1h,
+      x.symbol, x.v8.classification, x.v8.score, x.lastIdr, x.priceParityPct,
+      x.orderBook ? x.orderBook.spreadPct : "",
+      x.orderBook ? x.orderBook.bidTop5Idr : "",
+      x.orderBook ? x.orderBook.askTop5Idr : "",
+      (a[x.v8.strongestTf] && a[x.v8.strongestTf].takerBuyPct !== null) ? a[x.v8.strongestTf].takerBuyPct : "",
+      x.rsi15m, x.rsi1h,
       ...V8_TFS.map(t => a[t].valid ? a[t].rvol : ""),
       ...V8_TFS.map(t => a[t].valid ? a[t].turnover : "")
     ].map(cleanCell));
@@ -1834,7 +1956,7 @@ function exportV8Csv() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "indodax-v8.4-scan.csv";
+  a.download = "indodax-v8.5-scan.csv";
   a.click();
   URL.revokeObjectURL(url);
 }
@@ -1878,12 +2000,13 @@ async function startScanV8() {
 
     if (!markets.length) throw new Error("Daftar pasar Indodax gagal dimuat. Periksa koneksi, CORSPROXY, atau JSON manual.");
 
-    const filteredCandidates = markets.filter(m =>
+    const candidateSortMode = document.getElementById("candidateSort")?.value || "top_vol";
+    const filteredCandidates = sortCandidatesByMode(markets.filter(m =>
       !STABLE_COINS.has(m.symbol) &&
       !m.hasPriceAnomaly &&
       m.volIdr >= minVolIdr &&
       (m.chg24 === null || ((isNaN(minChg) || m.chg24 >= minChg) && (isNaN(maxChg) || m.chg24 <= maxChg)))
-    ).sort((a, b) => b.volIdr - a.volIdr);
+    ), candidateSortMode);
     const candidates = filteredCandidates.slice(0, maxCandidates);
 
     if (!candidates.length) {
@@ -1934,15 +2057,22 @@ async function startScanV8() {
     await Promise.all([worker(), worker()]);
     if (scanSignal()?.aborted) throw new Error("Scan dibatalkan pengguna.");
 
+    if (found.length > 0 && !scanSignal()?.aborted) {
+      status.textContent = `3/4 Mengecek spread & order book top-5 Indodax pada ${found.length} kandidat lolos...`;
+      await Promise.all(found.map(async (item) => {
+        if (scanSignal()?.aborted) return;
+        item.orderBook = await fetchIndodaxOrderBookDepth(item.pairKey);
+      }));
+    }
     found.sort((a, b) => b.v8.sortScore - a.v8.sortScore);
     const fallbackNote = cgRes
       ? (cgRes.isComplete ? "Daftar fallback CoinGecko selesai dimuat." : "PERINGATAN: daftar fallback CoinGecko tidak lengkap.")
       : "Daftar pasar dari Indodax Summaries.";
     const gapCount = found.filter(x => x.priceParityPct === null || x.priceParityPct > 3.5).length;
-    status.textContent = `✅ V8.4 selesai: ${found.length} kandidat dari ${candidates.length} teratas (dari ${filteredCandidates.length} lolos filter awal); ${gapCount} ditandai PRICE GAP CHECK. Kurs: ${rateSource}${usdtIdrRateLive ? "" : " (PERINGATAN fallback)"}. ${fallbackNote} 2 worker paralel · jeda ${delay} ms · batas kandidat ${maxCandidates}.`;
+    status.textContent = `✅ V8.5 selesai: ${found.length} kandidat dari ${candidates.length} teratas (dari ${filteredCandidates.length} lolos filter awal); ${gapCount} ditandai PRICE GAP CHECK. Kurs: ${rateSource}${usdtIdrRateLive ? "" : " (PERINGATAN fallback)"}. ${fallbackNote} 2 worker paralel · jeda ${delay} ms · batas kandidat ${maxCandidates}.`;
     renderV8Results(found);
   } catch (e) {
-    status.textContent = (scanSignal()?.aborted ? "⏹️ Scan dihentikan. " : "❌ Error V8.4: ") + (e.message || "Gangguan koneksi.");
+    status.textContent = (scanSignal()?.aborted ? "⏹️ Scan dihentikan. " : "❌ Error V8.5: ") + (e.message || "Gangguan koneksi.");
   } finally {
     scanRunning = false;
     btn.disabled = false;
@@ -1950,7 +2080,7 @@ async function startScanV8() {
     window.__scanAbortController = null;
   }
 }
-// =================== END V8.4 VOLUME-FIRST ENGINE ===================
+// =================== END V8.5 VOLUME-FIRST ENGINE ===================
 
 async function startScan() {
   if (document.getElementById("tf").value === "v8") return startScanV8();
@@ -2007,7 +2137,17 @@ async function startScan() {
         if (!isNaN(maxChg) && m.chg24 > maxChg) return false;
       }
       return true;
-    }).sort((a, b) => b.volIdr - a.volIdr);
+    });
+    candidates.sort((a, b) => {
+      const m = document.getElementById("candidateSort")?.value || "top_vol";
+      if (m === "early_small") return a.volIdr - b.volIdr;
+      if (m === "flat_base") {
+        const da = a.chg24 === null ? 999 : Math.abs(a.chg24);
+        const db = b.chg24 === null ? 999 : Math.abs(b.chg24);
+        return da !== db ? da - db : b.volIdr - a.volIdr;
+      }
+      return b.volIdr - a.volIdr;
+    });
 
     if (candidates.length === 0) {
       statusEl.textContent = `Selesai: 0 dari ${markets.length} koin lolos filter awal volume/persentase.`;
@@ -2055,3 +2195,4 @@ async function startScan() {
 </script>
 </body>
 </html>
+```
