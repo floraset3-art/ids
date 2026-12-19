@@ -607,7 +607,7 @@
   </div>
   <div class="progress-wrap"><div id="scanProgress" class="progress-bar"></div></div>
   <div id="status">V8.12 siap: RVOL turnover IDR ≥ 2x, 20 candle pembanding, candle tertutup, sumber exchange konsisten.</div>
-  <div class="sub" style="margin:0 0 10px;line-height:1.5">Catatan V8.12: kurs USDT/IDR &amp; BTC 24H dimuat otomatis saat halaman dibuka dan diperbarui tiap 60 detik (prioritas: Manual Override → Indodax Ticker → CoinGecko Simple Price; bila gagal, pemindaian ditahan sampai kurs manual diisi). Candle berasal dari market global USDT (bukan turnover candle Indodax). Seluruh TF (15M/1H/4H/1D) dikunci pada 1 exchange yang sama (prioritas Binance dengan 1× retry → MEXC → Gate.io) agar tidak ada TF yang terbuang akibat beda exchange. Cache memori: candle 60 dtk, order book 45 dtk, simbol Binance 5 mnt. Antrean <i>order book</i> &amp; <i>trades</i> dibatasi maks 3 paralel dengan <i>AbortSignal</i> penuh. Skor dipisah (Vol / Accum / BTC / Risk), penalti otomatis berlaku untuk <i>DATA ESTIMATED</i>, <i>SELL PRESSURE</i>, <i>EXTENDED</i>, <i>Spread &gt; 2,5%</i>, &amp; <i>OB tipis</i>. <i>Price Parity</i> memeriksa usia candle referensi.</div>
+  <div class="sub" style="margin:0 0 10px;line-height:1.5">Catatan V8.12: kurs USDT/IDR &amp; BTC 24H dimuat otomatis saat halaman dibuka dan diperbarui tiap 60 detik (prioritas: Manual Override → Indodax Ticker → CoinGecko Simple Price; bila gagal, pemindaian ditahan sampai kurs manual diisi). Candle berasal dari market global USDT (bukan turnover candle Indodax). Seluruh TF (15M/1H/4H/1D) dikunci pada 1 exchange yang sama (prioritas Binance dengan 1× retry → MEXC → Gate.io) agar tidak ada TF yang terbuang akibat beda exchange. Cache memori: candle 60 dtk, order book 45 dtk, simbol Binance 5 mnt. Antrean <i>order book</i> &amp; <i>trades</i> dibatasi maks 3 paralel dengan <i>AbortSignal</i> penuh. Skor dipisah (Vol / Accum / BTC / Risk), penalti otomatis berlaku untuk <i>DATA ESTIMATED</i>, <i>SELL PRESSURE</i>, <i>EXTENDED</i>, <i>Spread &gt; 2,5%</i>, <i>OB tipis</i>, &amp; <i>OB tidak tersedia</i>. <i>Price Parity</i> menggunakan satu ambang konsisten (5,0%) dan memeriksa usia candle referensi.</div>
   <div id="results" class="grid"></div>
 
 <script>
@@ -639,6 +639,8 @@ function recomputeV8SortScore(v8, rankPenalty = 0) {
 }
 const STABLE_COINS = new Set(["USDT","USDC","TUSD","BUSD","DAI","IDRX","BIDR","INDR","NEORPNEW","AUSD","OKUSD","USAT","USDX","IDX","IDT"]);
 const V8_TFS = ["15m", "1h", "4h", "1d"];
+const PRICE_GAP_WARN_PCT = 5.0; // Satu ambang konsisten untuk klasifikasi, tag, & laporan
+const RADAR_MIN_TRADES = 5; // Minimum sampel transaksi valid sejak baseline di Radar Lokal
 const LS_CORS_KEY = "indodax_screener_corsproxy_key";
 const LS_CF_WORKER_KEY = "indodax_screener_cf_worker_url";
 const LS_MANUAL_RATE_KEY = "indodax_screener_manual_rate";
@@ -986,7 +988,7 @@ function onTfChange() {
   if (isRadar) {
     minVolInput.value = "0.2";
     const info = getRadarBaselineInfoText();
-    modeTip.innerHTML = `🚨 <b>Radar Lonjakan Lokal Indodax (Manual):</b> Bandingkan <b>ΔVol &amp; ΔHarga lokal</b> antar-klik tombol Pindai langsung dari <code>/api/summaries</code>, lalu cek rasio <b>Buy/Sell</b> (<code>/api/trades</code>) &amp; <b>Spread OB</b> untuk top 10 koin paling aktif.<br><span style="color:#fde68a">${info}</span>`;
+    modeTip.innerHTML = `🚨 <b>Radar Lonjakan Lokal Indodax (Manual):</b> Bandingkan <b>ΔVol relatif &amp; ΔHarga lokal</b> antar-klik tombol Pindai langsung dari <code>/api/summaries</code>, lalu cek rasio <b>Buy/Sell</b> (<code>/api/trades</code>, min. ${RADAR_MIN_TRADES} transaksi sejak baseline) &amp; <b>Spread/Depth OB</b>.<br>Klasifikasi: <b>AKUMULASI TERKONFIRMASI</b> (prioritas), <b>POTENSI AKUMULASI</b> (pantau), <b>BUY PRESSURE / MOMENTUM</b>, <b>SELL DOMINANT / DISTRIBUSI</b>.<br><span style="color:#fde68a">${info}</span>`;
   } else if (isV8) {
     minVolInput.value = "0.2"; minChgInput.value = "-3.5"; maxChgInput.value = "8.0";
     modeTip.innerHTML = "🔥 <b>V8 Volume-First:</b> nominal turnover per candle + RVOL ≥ 2x. Multi-TF 15M/1H/4H/1D, closed candles only. Lonjakan volume adalah pemicu, bukan jaminan akumulasi.";
@@ -1794,7 +1796,7 @@ function renderResults(items, usdtIdrRate) {
     const chgColor = item.chg24 === null ? "var(--muted)" : (item.chg24 >= 0 ? "var(--green)" : "var(--red)");
     const impliedIdrFromGlobal = item.globalRefClose * usdtIdrRate;
     const priceDiffPct = impliedIdrFromGlobal > 0 ? Math.abs((item.lastIdr - impliedIdrFromGlobal) / impliedIdrFromGlobal) * 100 : 0;
-    const parityOk = priceDiffPct <= 3.5;
+    const parityOk = priceDiffPct <= PRICE_GAP_WARN_PCT;
 
     const volTagClass = item.volSource.includes("Native") || item.volSource.includes("Manual") ? "ok" : "src";
     const parityTag = parityOk
@@ -2013,8 +2015,8 @@ async function getLockedExchangeMultiTfV8(symbol, binanceSet) {
     });
 
     if (count > best.count) best = { source: src, tfData, count };
-    // Lock immediately if this exchange gave at least 2 valid timeframes (or all 4)
-    if (count >= 2) return best;
+    // Langsung berhenti hanya jika seluruh timeframe (4/4) lengkap
+    if (count === V8_TFS.length) return best;
   }
   return best;
 }
@@ -2081,11 +2083,26 @@ function v8AnalyzeTimeframe(data) {
   const lowerWick = Math.min(last.o, last.c) - last.l;
   const wickAbsorb = range > 0 && (lowerWick / range) >= 0.40 && closePos >= 0.55;
   const spike = data.rvol >= 2;
+  const swing = detectSeparatedSwingHigherLow(c, Math.min(60, c.length), 2, 2);
+  const obv = calcOBVCalibrated(c, 14);
+  const higherLow = !!swing.isHigherLow;
+  const obvRising = !!obv.rising;
+
+  // Konfirmasi lebih ketat untuk POSSIBLE ABSORPTION
+  const hasTakerStrong = takerBuyPct !== null && takerBuyPct >= 52;
+  const notSellingHard = takerBuyPct === null || takerBuyPct > 42;
+  const absConfirm = wickAbsorb || hasTakerStrong || (higherLow && obvRising);
+
   let response = "NORMAL";
-  if (spike && data.priceChangePct >= 0.6 && closePos >= 0.60) response = "BUY PRESSURE";
-  else if (spike && data.priceChangePct <= -1.0 && closePos < 0.45) response = "SELL PRESSURE";
-  else if (spike && held && (Math.abs(data.priceChangePct) < 0.8 || wickAbsorb)) response = "POSSIBLE ABSORPTION";
-  else if (spike && breakout) response = "BUY PRESSURE";
+  if (spike && data.priceChangePct >= 0.6 && closePos >= 0.60) {
+    response = "BUY PRESSURE";
+  } else if (spike && data.priceChangePct <= -1.0 && closePos < 0.45) {
+    response = "SELL PRESSURE";
+  } else if (spike && held && notSellingHard && absConfirm && Math.abs(data.priceChangePct) < 1.2) {
+    response = "POSSIBLE ABSORPTION";
+  } else if (spike && breakout) {
+    response = "BUY PRESSURE";
+  }
 
   if (spike && takerBuyPct !== null) {
     if (takerBuyPct <= 40 && data.priceChangePct <= -0.3) response = "SELL PRESSURE";
@@ -2094,11 +2111,9 @@ function v8AnalyzeTimeframe(data) {
   }
 
   const extended = data.priceChangePct > 8 || (extensionLow > 0 && (last.c / extensionLow - 1) * 100 > 25);
-  const swing = detectSeparatedSwingHigherLow(c, Math.min(60, c.length), 2, 2);
-  const obv = calcOBVCalibrated(c, 14);
   return {
     valid: true, spike, response, extended, held, breakout,
-    higherLow: !!swing.isHigherLow, obvRising: !!obv.rising,
+    higherLow, obvRising,
     rvol: data.rvol, rvol3: data.rvol3, turnover: data.lastTurnoverIdr,
     priceChangePct: data.priceChangePct, source: data.verifiedMeta.source,
     time: data.lastTime, estimated: data.turnoverEstimated,
@@ -2216,25 +2231,23 @@ function renderV8Results(items) {
       ? '<span class="tag src">Parity: tidak tersedia</span>'
       : !item.parityFresh
         ? `<span class="tag src">Parity ref lama (${pRefLabel}, ${pAgeStr}): ${parity.toFixed(1)}%</span>`
-        : parity > 5.0
+        : parity > PRICE_GAP_WARN_PCT
           ? `<span class="tag warn">⚠ Gap Tinggi ${parity.toFixed(2)}% (${pRefLabel})</span>`
-          : parity > 3.5
-            ? `<span class="tag src">Selisih ${parity.toFixed(2)}% (${pRefLabel}, cek manual)</span>`
-            : `<span class="tag ok">Harga selaras ${parity.toFixed(2)}% (${pRefLabel})</span>`;
+          : `<span class="tag ok">Harga selaras ${parity.toFixed(2)}% (${pRefLabel})</span>`;
     const strongA = d.tfAnalysis[d.strongestTf];
     const takerTag = (strongA && strongA.takerBuyPct !== null)
       ? `<span class="tag ${strongA.takerBuyPct >= 55 ? "ok" : (strongA.takerBuyPct <= 40 ? "warn" : "")}">Taker Buy ${d.strongestTf.toUpperCase()}: ${strongA.takerBuyPct.toFixed(1)}%${strongA.takerBuyPct5 !== null ? ` (5b: ${strongA.takerBuyPct5.toFixed(0)}%)` : ""}</span>`
       : "";
     const ob = item.orderBook;
     const obSpreadTag = !ob
-      ? '<span class="tag src">Spread OB: tidak tersedia</span>'
+      ? '<span class="tag warn">OB TIDAK TERSEDIA (-5)</span>'
       : ob.spreadPct > 2.5
         ? `<span class="tag warn">⚠ Spread Lebar: ${ob.spreadPct.toFixed(2)}% (-15)</span>`
         : item.v8.obNote === "THIN"
-          ? `<span class="tag warn">OB Tipis · Spread ${ob.spreadPct.toFixed(2)}% (-8)</span>`
+          ? `<span class="tag warn">OB TIPIS · Spread ${ob.spreadPct.toFixed(2)}% (-8)</span>`
           : ob.spreadPct <= 1.0
-            ? `<span class="tag ok">Spread OB: ${ob.spreadPct.toFixed(2)}%${item.v8.obNote === "LIQUID" ? " (+3)" : ""}</span>`
-            : `<span class="tag src">Spread OB: ${ob.spreadPct.toFixed(2)}%</span>`;
+            ? `<span class="tag ok">OB VALID · Spread ${ob.spreadPct.toFixed(2)}%${item.v8.obNote === "LIQUID" ? " (+3)" : ""}</span>`
+            : `<span class="tag src">OB VALID · Spread ${ob.spreadPct.toFixed(2)}%</span>`;
     const rsiText = item.rsi15m == null ? (item.rsi1h == null ? 'N/A' : item.rsi1h.toFixed(1) + ' (1H)') : item.rsi15m.toFixed(1) + ' (15M)';
     const ind = `https://indodax.com/market/${item.symbol}IDR`;
     const primarySource = V8_TFS.map(tf => d.tfAnalysis[tf]).find(x => x.valid)?.source || "Binance";
@@ -2253,7 +2266,7 @@ function renderV8Results(items) {
 function applyV8ResultFilter() { renderV8Results(v8LastResults); }
 
 function exportV8Csv() {
-  const rows = [["Symbol","Classification","Score","Vol Score","Acc Score","BTC Score","Dist Risk","Price IDR","Parity %","Parity Ref TF","Parity Age Min","Spread OB %","Bid Top5 IDR","Ask Top5 IDR","B/A Ratio","Strongest TF","Strongest RVOL 3b","Strongest Taker Buy %","Chart Source","Turnover Mode","Skipped TFs","Candle Time ISO","USDT/IDR Rate","Rate Source","RSI 15m","RSI 1h","15m RVOL","1h RVOL","4h RVOL","1d RVOL","15m Turnover IDR","1h Turnover IDR","4h Turnover IDR","1d Turnover IDR"]];
+  const rows = [["Symbol","Classification","Score","Vol Score","Acc Score","BTC Score","Dist Risk","Price IDR","Parity %","Parity Ref TF","Parity Age Min","OB Status","Spread OB %","Bid Top5 IDR","Ask Top5 IDR","B/A Ratio","Strongest TF","Strongest RVOL 3b","Strongest Taker Buy %","Chart Source","Turnover Mode","Skipped TFs","Candle Time ISO","USDT/IDR Rate","Rate Source","RSI 15m","RSI 1h","15m RVOL","1h RVOL","4h RVOL","1d RVOL","15m Turnover IDR","1h Turnover IDR","4h Turnover IDR","1d Turnover IDR"]];
   const cleanCell = (v) => (v === null || v === undefined || (typeof v === "number" && !Number.isFinite(v))) ? "" : v;
   for (const x of v8LastResults) {
     const a = x.v8.tfAnalysis;
@@ -2262,12 +2275,14 @@ function exportV8Csv() {
     const anyEst = V8_TFS.some(t => a[t].valid && a[t].estimated);
     const chartSrc = V8_TFS.map(t => a[t]).find(z => z.valid)?.source || "";
     const candleIso = (sA && sA.time) ? new Date(sA.time).toISOString() : "";
+    const obStatus = x.v8.obNote === "UNAVAILABLE" ? "OB TIDAK TERSEDIA" : (x.v8.obNote === "THIN" ? "OB TIPIS" : (x.v8.obNote === "WIDE_SPREAD" ? "OB SPREAD LEBAR" : "OB VALID"));
     rows.push([
       x.symbol, x.v8.classification, x.v8.score,
       x.v8.volActivityScore, x.v8.accumScore, x.v8.trendBtcScore, x.v8.distRisk,
       x.lastIdr, x.priceParityPct,
       x.parityRefTf ? x.parityRefTf.toUpperCase() : "",
       Number.isFinite(x.parityAgeMin) ? Math.round(x.parityAgeMin) : "",
+      obStatus,
       x.orderBook ? x.orderBook.spreadPct : "",
       x.orderBook ? x.orderBook.bidTop5Idr : "",
       x.orderBook ? x.orderBook.askTop5Idr : "",
@@ -2385,7 +2400,7 @@ async function startScanV8() {
             const c15 = filteredTfData["15m"]?.candles, c1h = filteredTfData["1h"]?.candles;
             const rsi15m = c15 ? calcRSI(c15.map(x => x.c), 14) : null;
             const rsi1h = c1h ? calcRSI(c1h.map(x => x.c), 14) : null;
-            if (parityFresh && priceParityPct !== null && priceParityPct > 5.0) {
+            if (parityFresh && priceParityPct !== null && priceParityPct > PRICE_GAP_WARN_PCT) {
               v8.classification = "VERIFY PRICE GAP — WATCH";
               v8.score = Math.min(v8.score, 35);
               v8.rankPenalty = Math.max(v8.rankPenalty, 50000);
@@ -2420,7 +2435,14 @@ async function startScanV8() {
           } else if (ob.spreadPct <= 1.0 && ob.bidTop5Idr >= 15e6 && ob.askTop5Idr >= 15e6) {
             item.v8.score = Math.min(100, item.v8.score + 3);
             item.v8.obNote = "LIQUID";
+          } else {
+            item.v8.obNote = "VALID";
           }
+          item.v8.sortScore = recomputeV8SortScore(item.v8, item.v8.rankPenalty);
+        } else {
+          item.v8.score = Math.max(0, item.v8.score - 5);
+          item.v8.obNote = "UNAVAILABLE";
+          item.v8.rankPenalty = Math.max(item.v8.rankPenalty, 2000);
           item.v8.sortScore = recomputeV8SortScore(item.v8, item.v8.rankPenalty);
         }
       }, 120);
@@ -2429,8 +2451,8 @@ async function startScanV8() {
     const fallbackNote = cgRes
       ? (cgRes.isComplete ? "Daftar fallback CoinGecko selesai dimuat." : "PERINGATAN: daftar fallback CoinGecko tidak lengkap.")
       : "Daftar pasar dari Indodax Summaries.";
-    const gapCount = found.filter(x => x.priceParityPct === null || x.priceParityPct > 3.5).length;
-    status.textContent = `✅ V8.12 selesai: ${found.length} kandidat dari ${candidates.length} teratas (dari ${filteredCandidates.length} lolos filter awal); ${gapCount} ditandai PRICE GAP CHECK. Kurs: ${rateSource}${usdtIdrRateLive ? "" : " (PERINGATAN fallback)"}. ${fallbackNote} 2 worker paralel · jeda ${delay} ms · batas kandidat ${maxCandidates}.`;
+    const gapCount = found.filter(x => x.v8.classification === "VERIFY PRICE GAP — WATCH").length;
+    status.textContent = `✅ V8.12 selesai: ${found.length} kandidat dari ${candidates.length} teratas (dari ${filteredCandidates.length} lolos filter awal); ${gapCount} ditandai VERIFY PRICE GAP (> ${PRICE_GAP_WARN_PCT}%). Kurs: ${rateSource}${usdtIdrRateLive ? "" : " (PERINGATAN fallback)"}. ${fallbackNote} 2 worker paralel · jeda ${delay} ms · batas kandidat ${maxCandidates}.`;
     renderV8Results(found);
   } catch (e) {
     status.textContent = (scanSignal()?.aborted ? "⏹️ Scan dihentikan. " : "❌ Error V8.12: ") + (e.message || "Gangguan koneksi.");
@@ -2477,31 +2499,38 @@ function getRadarBaselineInfoText() {
   return `Baseline tersimpan: ${tStr} (${mins < 1 ? "<1" : mins.toFixed(1)} mnt lalu · ${Object.keys(b.coins).length} pair).`;
 }
 
-async function fetchIndodaxTradesSummary(pairKey) {
+async function fetchIndodaxTradesSummary(pairKey, sinceTsMs = 0) {
   if (!pairKey) return null;
   const cleanPair = String(pairKey).toLowerCase().replace(/[^a-z0-9]/g, "");
   if (!cleanPair.endsWith("idr")) return null;
   const target = `https://indodax.com/api/trades/${cleanPair}`;
+  const sinceSec = sinceTsMs > 0 ? Math.floor(sinceTsMs / 1000) : 0;
 
   const parseTrades = (arr) => {
     if (!Array.isArray(arr) || !arr.length) return null;
     let buyIdr = 0, sellIdr = 0, count = 0;
+    let allCount = 0;
     for (const tr of arr) {
       const p = parseFloat(tr.price);
       const amt = parseFloat(tr.amount);
       if (!Number.isFinite(p) || !Number.isFinite(amt) || p <= 0 || amt <= 0) continue;
+      allCount++;
+      const trDateSec = parseInt(tr.date, 10);
+      if (sinceSec > 0 && Number.isFinite(trDateSec) && trDateSec < sinceSec) continue;
       const val = p * amt;
       if (tr.type === "buy") buyIdr += val;
       else if (tr.type === "sell") sellIdr += val;
       count++;
     }
     const total = buyIdr + sellIdr;
-    if (!count || total <= 0) return null;
+    if (!allCount) return null;
     return {
-      buyRatioPct: (buyIdr / total) * 100,
+      buyRatioPct: total > 0 ? (buyIdr / total) * 100 : null,
       buyIdr,
       sellIdr,
-      count
+      count,
+      allCount,
+      isSampleEnough: count >= RADAR_MIN_TRADES
     };
   };
 
@@ -2553,19 +2582,27 @@ function renderRadarResults(items, elapsedMin) {
     const tr = x.trades;
     const ob = x.orderBook;
     const trTag = !tr
-      ? '<span class="tag src">Trades: tidak tersedia</span>'
-      : tr.buyRatioPct >= 60
-        ? `<span class="tag ok">Buy Lokal: ${tr.buyRatioPct.toFixed(1)}% (${tr.count} tx)</span>`
-        : tr.buyRatioPct <= 40
-          ? `<span class="tag warn">Sell Lokal: ${(100 - tr.buyRatioPct).toFixed(1)}% (${tr.count} tx)</span>`
-          : `<span class="tag">Buy Lokal: ${tr.buyRatioPct.toFixed(1)}% (${tr.count} tx)</span>`;
+      ? '<span class="tag warn">Trades: tidak tersedia</span>'
+      : !tr.isSampleEnough
+        ? `<span class="tag src">Sampel Kurang: ${tr.count}/${RADAR_MIN_TRADES} tx baru</span>`
+        : tr.buyRatioPct >= 60
+          ? `<span class="tag ok">Buy Lokal: ${tr.buyRatioPct.toFixed(1)}% (${tr.count} tx baru)</span>`
+          : tr.buyRatioPct <= 40
+            ? `<span class="tag warn">Sell Lokal: ${(100 - tr.buyRatioPct).toFixed(1)}% (${tr.count} tx baru)</span>`
+            : `<span class="tag">Buy Lokal: ${tr.buyRatioPct.toFixed(1)}% (${tr.count} tx baru)</span>`;
     const obTag = !ob
-      ? '<span class="tag src">Spread OB: tidak tersedia</span>'
-      : ob.spreadPct <= 1.0
-        ? `<span class="tag ok">Spread OB: ${ob.spreadPct.toFixed(2)}%</span>`
-        : ob.spreadPct <= 2.5
-          ? `<span class="tag src">Spread OB: ${ob.spreadPct.toFixed(2)}%</span>`
-          : `<span class="tag warn">⚠ Spread Lebar: ${ob.spreadPct.toFixed(2)}%</span>`;
+      ? '<span class="tag warn">OB: tidak tersedia</span>'
+      : ob.spreadPct > 2.5
+        ? `<span class="tag warn">⚠ Spread Lebar: ${ob.spreadPct.toFixed(2)}%</span>`
+        : (ob.bidTop5Idr < 5e6 || ob.askTop5Idr < 5e6)
+          ? `<span class="tag warn">⚠ OB Tipis · Spread ${ob.spreadPct.toFixed(2)}%</span>`
+          : ob.spreadPct <= 1.0
+            ? `<span class="tag ok">OB Valid · Spread ${ob.spreadPct.toFixed(2)}%</span>`
+            : `<span class="tag src">OB Valid · Spread ${ob.spreadPct.toFixed(2)}%</span>`;
+    const relPct = Number.isFinite(x.relVolPct) ? ` (+${x.relVolPct.toFixed(1)}%)` : "";
+    const spikeTypeTag = x.spikeType === "PCT"
+      ? `<span class="tag src">Lonjakan % Tinggi</span>`
+      : `<span class="tag">Lonjakan Nominal</span>`;
     const ind = `https://indodax.com/market/${x.symbol}IDR`;
     const tv = `https://www.tradingview.com/chart/?symbol=BINANCE:${x.symbol}USDT`;
     return `<div class="card ${x.cls}">
@@ -2578,7 +2615,8 @@ function renderRadarResults(items, elapsedMin) {
           Harga: <b>${formatPriceIDR(x.lastIdr)}</b> &bull; ΔHarga (${elapsedMin.toFixed(1)} mnt): <b style="color:${chgColor}">${x.deltaChgPct >= 0 ? "+" : ""}${x.deltaChgPct.toFixed(2)}%</b>
         </div>
         <div class="tags">
-          <span class="tag accum">ΔVol: +${formatIDR(x.deltaVol)}</span>
+          <span class="tag accum">ΔVol: +${formatIDR(x.deltaVol)}${relPct}</span>
+          ${spikeTypeTag}
           ${trTag}
           ${obTag}
         </div>
@@ -2586,7 +2624,7 @@ function renderRadarResults(items, elapsedMin) {
       <div>
         <div class="metrics">
           <span>Vol 24H Indodax<b>${formatIDR(x.volIdr)}</b></span>
-          <span>Buy / Sell Tx<b>${tr ? `${formatIDR(tr.buyIdr)} / ${formatIDR(tr.sellIdr)}` : "N/A"}</b></span>
+          <span>Buy / Sell Tx Baru<b>${tr && tr.count > 0 ? `${formatIDR(tr.buyIdr)} / ${formatIDR(tr.sellIdr)}` : "N/A"}</b></span>
           <span>Depth B/A Top-5<b>${ob ? `${formatIDR(ob.bidTop5Idr)} / ${formatIDR(ob.askTop5Idr)}` : "N/A"}</b></span>
         </div>
         <div class="actions">
@@ -2671,9 +2709,14 @@ async function startRadarIndodaxScan() {
       const deltaVol = c.volIdr - old.volIdr;
       if (deltaVol < minDeltaIdr) continue;
       const deltaChgPct = ((c.lastIdr - old.lastIdr) / old.lastIdr) * 100;
-      movers.push({ ...c, deltaVol, deltaChgPct });
+      const relVolPct = old.volIdr > 0 ? (deltaVol / old.volIdr) * 100 : null;
+      const relScore = (relVolPct !== null ? relVolPct : 0) * Math.log10(1 + deltaVol / 1e6);
+      // Pisahkan penanda jenis lonjakan: persentase besar (>= 5%) vs nominal besar
+      const spikeType = (relVolPct !== null && relVolPct >= 5.0) ? "PCT" : "NOMINAL";
+      movers.push({ ...c, deltaVol, deltaChgPct, relVolPct, relScore, spikeType });
     }
-    movers.sort((a, b) => b.deltaVol - a.deltaVol);
+    // Urutkan berdasarkan lonjakan volume relatif (dibobot nominal) agar koin kecil/menengah ikut naik ke top 10
+    movers.sort((a, b) => b.relScore - a.relScore);
     const topMovers = movers.slice(0, 10);
 
     progress.style.width = "55%";
@@ -2684,33 +2727,36 @@ async function startRadarIndodaxScan() {
       return;
     }
 
-    statusEl.textContent = `2/3 Mengecek transaksi lokal (/api/trades) & spread OB pada ${topMovers.length} koin paling aktif...`;
+    statusEl.textContent = `2/3 Mengecek transaksi lokal (/api/trades sejak baseline) & spread OB pada ${topMovers.length} koin paling aktif...`;
     await runWithConcurrency(topMovers, 3, async (item) => {
       const [trades, orderBook] = await Promise.all([
-        fetchIndodaxTradesSummary(item.pairKey),
+        fetchIndodaxTradesSummary(item.pairKey, prev.ts),
         fetchIndodaxOrderBookDepth(item.pairKey)
       ]);
       item.trades = trades;
       item.orderBook = orderBook;
-      const buyPct = trades ? trades.buyRatioPct : null;
-      if (buyPct !== null && buyPct <= 40 && item.deltaChgPct <= 0.5) {
+      const hasValidTrades = Boolean(trades && trades.isSampleEnough && trades.buyRatioPct !== null);
+      const buyPct = hasValidTrades ? trades.buyRatioPct : null;
+      const obValid = Boolean(orderBook && orderBook.spreadPct <= 2.5 && orderBook.bidTop5Idr >= 5e6 && orderBook.askTop5Idr >= 5e6);
+
+      if (hasValidTrades && buyPct <= 40 && item.deltaChgPct <= 0.5) {
         item.cls = "watch";
-        item.label = "⚠️ DUMP / SELL DOMINAN";
-      } else if (item.deltaChgPct >= 3.0 && (buyPct === null || buyPct >= 58)) {
-        item.cls = "watch";
-        item.label = "🚨 TARIKAN LOKAL + BUY";
-      } else if (Math.abs(item.deltaChgPct) < 1.5 && (buyPct === null || buyPct >= 50)) {
-        item.cls = "akumulasi";
-        item.label = "🧊 VOL NAIK · HARGA TENANG";
-      } else {
+        item.label = "SELL DOMINANT / DISTRIBUSI";
+      } else if (hasValidTrades && buyPct >= 58 && item.deltaChgPct >= 1.5) {
         item.cls = "sniper";
-        item.label = "🔥 AKTIVITAS LOKAL";
+        item.label = "BUY PRESSURE / MOMENTUM";
+      } else if (hasValidTrades && buyPct >= 55 && item.deltaChgPct > -1.0 && item.deltaChgPct < 1.5 && obValid) {
+        item.cls = "akumulasi";
+        item.label = "AKUMULASI TERKONFIRMASI";
+      } else {
+        item.cls = "watch";
+        item.label = "POTENSI AKUMULASI";
       }
     }, 120);
 
     progress.style.width = "100%";
     renderRadarResults(topMovers, elapsedMin);
-    statusEl.textContent = `✅ Radar selesai (jendela ${elapsedMin.toFixed(1)} mnt): ${topMovers.length} dari ${movers.length} koin lolos ΔVol ≥ ${formatIDR(minDeltaIdr)}. Baseline diperbarui ke scan ini.`;
+    statusEl.textContent = `✅ Radar selesai (jendela ${elapsedMin.toFixed(1)} mnt): ${topMovers.length} dari ${movers.length} koin lolos ΔVol ≥ ${formatIDR(minDeltaIdr)} (diurutkan lonjakan relatif). Baseline diperbarui ke scan ini.`;
   } catch (e) {
     statusEl.textContent = (scanSignal()?.aborted ? "⏹️ Scan dihentikan. " : "❌ Error Radar: ") + (e.message || "Gangguan koneksi.");
   } finally {
